@@ -9,8 +9,8 @@
     "network"
   ],
   "description": "Newt is a lightweight connector that tunnels traffic from Pangolin to services on your local network.",
-  "tipi_version": 2,
-  "version": "1.20.1",
+  "tipi_version": 3,
+  "version": "1.21.0",
   "source": "https://github.com/fosrl/newt",
   "website": "https://pangolin.net",
   "exposable": false,
@@ -43,5 +43,5 @@
       "required": true
     }
   ],
-  "updated_at": 1795166814710
+  "updated_at": 1796352480390
 }
