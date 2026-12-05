@@ -6,8 +6,8 @@ The image includes Chromium for website integrations, a live browser for interac
 
 ## First start
 
-1. Set a strong **Web password** in the installation form.
-2. Open BillCraft through Runtipi or at `http://<server-ip>:8300` and sign in with that password. Enable HTTPS in Runtipi before exposing it to the internet.
+1. Optionally set a strong **Web password** in the installation form.
+2. Open BillCraft through Runtipi or at `http://<server-ip>:8300` and sign in if a password is configured. Enable HTTPS in Runtipi before exposing it to the internet.
 3. Under **Settings → Plugins**, choose **Official** to install website plugins, or configure email collection.
 4. Add an integration using **+** in the sidebar. Use **Start** and the live browser in **Collect** to sign in, then choose **I'm signed in**. Browser interaction uses the same password-protected web address; no separate VNC port is published.
 5. Add destinations under **Settings → Export** and configure the schedule under **Settings → Server**. The default collection interval is 24 hours.
@@ -24,6 +24,6 @@ Use a folder under `/data` for folder exports so exported copies also persist. B
 
 ## Passwords containing dollar signs
 
-Docker Compose interpolation can alter `$` characters in form values. For a reliable web password, write the desired password into `${APP_DATA_DIR}/data/password.txt` on the Runtipi host, make it readable by UID 1000, and restart the app. A nonempty file takes precedence over the installation-form password. Keep the required form field populated; remove the file and restart to return to the form password.
+Docker Compose interpolation can alter `$` characters in form values. For a reliable web password, write the desired password into `${APP_DATA_DIR}/data/password.txt` on the Runtipi host, make it readable by UID 1000, and restart the app. A nonempty file takes precedence over the optional installation-form password. Remove the file and restart to return to the form password.
 
 See the [upstream setup guide](https://github.com/EckPhi/billcraft/blob/main/docs/setup.md) and [automation guide](https://github.com/EckPhi/billcraft/blob/main/docs/automation.md) for more details.

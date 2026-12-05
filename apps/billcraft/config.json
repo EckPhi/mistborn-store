@@ -10,8 +10,8 @@
     "automation"
   ],
   "description": "BillCraft collects invoices from websites and email inboxes, accepts uploaded PDFs, and organizes invoices separately for each organization. Export documents to a folder, webhook, Paperless-ngx, sevdesk, Lexware Office, or email. Chromium, a live browser for interactive sign-in, and PDF/OCR tools are included.",
-  "tipi_version": 2,
-  "version": "2.1.0",
+  "tipi_version": 3,
+  "version": "2.1.1",
   "source": "https://github.com/EckPhi/billcraft",
   "website": "https://eckphi.github.io/billcraft/",
   "exposable": true,
@@ -19,15 +19,15 @@
     "amd64"
   ],
   "created_at": 1796342400000,
-  "updated_at": 1796507512554,
+  "updated_at": 1796509121527,
   "dynamic_config": true,
   "form_fields": [
     {
       "type": "password",
       "label": "Web password",
       "env_variable": "BILLCRAFT_PASSWORD",
-      "required": true,
-      "hint": "Password used to sign in to BillCraft. Use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
+      "required": false,
+      "hint": "Optional password used to sign in to BillCraft. If set, use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
     },
     {
       "type": "password",
