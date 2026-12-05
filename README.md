@@ -46,6 +46,7 @@ pending; the experimental Coder provisioning bridge is separate from the core.
 | <img src="apps/appdaemon/metadata/logo.jpg" width="32"> | [AppDaemon](https://github.com/AppDaemon/appdaemon) | Python apps and HADashboard for Home Assistant |
 | <img src="apps/arcane/metadata/logo.jpg" width="32"> | [Arcane](https://github.com/getarcaneapp/arcane) | Modern Docker container and Compose project management |
 | <img src="apps/bambuddy/metadata/logo.jpg" width="32"> | [Bambuddy](https://github.com/maziggy/bambuddy) | Self-hosted command center for Bambu Lab 3D printers |
+| <img src="apps/billcraft/metadata/logo.jpg" width="32"> | [BillCraft](https://github.com/EckPhi/billcraft) | Automatically collect invoices from websites and email |
 | <img src="apps/billharbor/metadata/logo.jpg" width="32"> | [BillHarbor (Dev)](https://github.com/EckPhi/billharbor) | Development receipt acquisition and authenticated delivery control plane |
 | <img src="apps/cliproxy-rs/metadata/logo.jpg" width="32"> | [CLIProxy-RS](https://github.com/vayungodara/cliproxy-rs) | Rust AI API proxy with a management dashboard and plugin support |
 | <img src="apps/cliproxyapi/metadata/logo.jpg" width="32"> | [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) | OpenAI/Claude/Gemini-compatible API for CLI subscriptions |

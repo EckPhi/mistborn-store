@@ -1,0 +1,29 @@
+# BillCraft
+
+BillCraft automatically collects invoices from websites and email inboxes and accepts uploaded PDFs. Keep invoices separate for multiple organizations, organize them with tags and rules, and export them to a folder, webhook, Paperless-ngx, sevdesk, Lexware Office, or email.
+
+The image includes Chromium for website integrations, a live browser for interactive sign-in, and Poppler/Tesseract for PDF text extraction and OCR. This release supports **amd64 only**.
+
+## First start
+
+1. Set a strong **Web password** in the installation form.
+2. Open BillCraft through Runtipi or at `http://<server-ip>:8300` and sign in with that password. Enable HTTPS in Runtipi before exposing it to the internet.
+3. Under **Settings → Plugins**, choose **Official** to install website plugins, or configure email collection.
+4. Add an integration using **+** in the sidebar. Use **Start** and the live browser in **Collect** to sign in, then choose **I'm signed in**. Browser interaction uses the same password-protected web address; no separate VNC port is published.
+5. Add destinations under **Settings → Export** and configure the schedule under **Settings → Server**. The default collection interval is 24 hours.
+
+An optional **Upload API token** enables bearer-token authentication for automated PDF uploads. Leave it empty if you do not need token-based uploads. OCR defaults to German and English (`deu+eng`); `eng` selects English only. These languages are included in the image.
+
+## Storage and backups
+
+Invoices, the SQLite database, settings, plugins, and browser sessions persist under `${APP_DATA_DIR}/data`, mounted at `/data`. The permissions helper prepares this directory for BillCraft's UID/GID 1000 on every start. No external database is required.
+
+Use a folder under `/data` for folder exports so exported copies also persist. Back up the entire data directory with BillCraft stopped, together with the Runtipi app configuration containing the web password and optional upload token. Treat backups as sensitive: they may contain supplier credentials, browser sessions, and invoices.
+
+**Settings → Backup & Restore** also provides ZIP backups. The default ZIP excludes saved credentials; credential-inclusive ZIPs are not encrypted. Browser sessions, exported copies, and environment variables are outside these ZIP backups.
+
+## Passwords containing dollar signs
+
+Docker Compose interpolation can alter `$` characters in form values. For a reliable web password, write the desired password into `${APP_DATA_DIR}/data/password.txt` on the Runtipi host, make it readable by UID 1000, and restart the app. A nonempty file takes precedence over the installation-form password. Keep the required form field populated; remove the file and restart to return to the form password.
+
+See the [upstream setup guide](https://github.com/EckPhi/billcraft/blob/main/docs/setup.md) and [automation guide](https://github.com/EckPhi/billcraft/blob/main/docs/automation.md) for more details.

@@ -1,0 +1,48 @@
+{
+  "name": "BillCraft",
+  "id": "billcraft",
+  "available": true,
+  "short_desc": "Automatically collect invoices from websites and email",
+  "author": "EckPhi",
+  "port": 8300,
+  "categories": [
+    "finance",
+    "automation"
+  ],
+  "description": "BillCraft collects invoices from websites and email inboxes, accepts uploaded PDFs, and organizes invoices separately for each organization. Export documents to a folder, webhook, Paperless-ngx, sevdesk, Lexware Office, or email. Chromium, a live browser for interactive sign-in, and PDF/OCR tools are included.",
+  "tipi_version": 1,
+  "version": "2.0.1",
+  "source": "https://github.com/EckPhi/billcraft",
+  "website": "https://eckphi.github.io/billcraft/",
+  "exposable": true,
+  "supported_architectures": [
+    "amd64"
+  ],
+  "created_at": 1796342400000,
+  "updated_at": 1796342400000,
+  "dynamic_config": true,
+  "form_fields": [
+    {
+      "type": "password",
+      "label": "Web password",
+      "env_variable": "BILLCRAFT_PASSWORD",
+      "required": true,
+      "hint": "Password used to sign in to BillCraft. Use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
+    },
+    {
+      "type": "password",
+      "label": "Upload API token",
+      "env_variable": "BILLCRAFT_UPLOAD_TOKEN",
+      "required": false,
+      "hint": "Optional bearer token for automated PDF uploads. Leave empty to disable token-based uploads."
+    },
+    {
+      "type": "text",
+      "label": "OCR languages",
+      "env_variable": "BILLCRAFT_OCR_LANGUAGES",
+      "required": false,
+      "default": "deu+eng",
+      "hint": "Included Tesseract languages: deu (German) and eng (English). Use deu+eng or eng; the first language leads."
+    }
+  ]
+}
