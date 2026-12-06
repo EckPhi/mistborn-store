@@ -1,0 +1,73 @@
+x-runtipi:
+  schema_version: 2
+services:
+  gitea-runner:
+    image: gitea/runner:6.2.0
+    working_dir: /data
+    entrypoint: [/sbin/tini, --, /bin/sh, -ec]
+    command:
+      - |
+        umask 077
+        cat > config.yaml <<'CONFIG'
+        log:
+          level: info
+        runner:
+          file: .runner
+          capacity: 1
+          labels: []
+          shutdown_timeout: 30s
+        cache:
+          enabled: false
+        container:
+          docker_host: "-"
+          privileged: false
+          valid_volumes: []
+          force_pull: false
+          require_docker: true
+          docker_timeout: 60s
+        CONFIG
+        if [ ! -s .runner ]; then
+          if ! gitea-runner register --config config.yaml --no-interactive \
+            --instance "$$GITEA_INSTANCE_URL" --name "$$GITEA_RUNNER_NAME" \
+            --labels "$$GITEA_RUNNER_LABELS" >/dev/null 2>&1; then
+            echo 'Registration failed. Check the instance URL, repository token, labels and connectivity; registration output is suppressed to protect secrets.' >&2
+            exit 1
+          fi
+          echo 'Runner registered successfully.'
+        fi
+        unset GITEA_RUNNER_REGISTRATION_TOKEN
+        exec gitea-runner daemon --config config.yaml
+    environment:
+      GITEA_INSTANCE_URL: ${GITEA_RUNNER_INSTANCE_URL}
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_TOKEN}
+      GITEA_RUNNER_NAME: ${GITEA_RUNNER_NAME}
+      GITEA_RUNNER_LABELS: ${GITEA_RUNNER_LABELS}
+      DOCKER_HOST: unix:///runner-socket/docker.sock
+      TZ: ${TZ}
+    volumes:
+      - ${APP_DATA_DIR}/runner:/data
+      - ${APP_DATA_DIR}/docker-socket:/runner-socket
+    depends_on:
+      docker:
+        condition: service_healthy
+    stop_grace_period: 45s
+    x-runtipi:
+      is_main: true
+  docker:
+    image: docker:28.5.2-dind
+    privileged: true
+    # An explicit dockerd command bypasses the image's automatic TCP listeners.
+    command: [dockerd, --host=unix:///runner-socket/docker.sock, --group=0]
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+      DOCKER_HOST: unix:///runner-socket/docker.sock
+    volumes:
+      - ${APP_DATA_DIR}/docker:/var/lib/docker
+      - ${APP_DATA_DIR}/docker-socket:/runner-socket
+    healthcheck:
+      test: [CMD, docker, info]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    stop_grace_period: 60s

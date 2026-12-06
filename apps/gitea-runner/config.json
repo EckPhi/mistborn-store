@@ -1,0 +1,62 @@
+{
+  "name": "Gitea Runner",
+  "id": "gitea-runner",
+  "available": true,
+  "short_desc": "Gitea Actions runner with a dedicated Docker-in-Docker daemon",
+  "author": "Gitea",
+  "port": 8103,
+  "categories": [
+    "development",
+    "automation"
+  ],
+  "description": "Run repository-scoped Gitea Actions workflows using a separate runner and persistent Docker-in-Docker storage. Includes an Ubuntu job image for checkout and Python workflows. Requires privileged Docker-in-Docker; use only with trusted workflows.",
+  "tipi_version": 1,
+  "version": "6.2.0",
+  "source": "https://gitea.com/gitea/runner",
+  "website": "https://docs.gitea.com/runner/",
+  "exposable": false,
+  "no_gui": true,
+  "supported_architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "min_tipi_version": "4.10.1",
+  "dynamic_config": true,
+  "created_at": 1781308800000,
+  "updated_at": 1781308800000,
+  "form_fields": [
+    {
+      "type": "text",
+      "label": "Gitea instance URL",
+      "env_variable": "GITEA_RUNNER_INSTANCE_URL",
+      "required": true,
+      "placeholder": "https://git.example.com",
+      "regex": "^https?://[^\\s]+$",
+      "pattern_error": "Enter a full HTTP or HTTPS instance URL.",
+      "hint": "Use the Gitea root URL reachable from both the runner and nested job containers. Never localhost, 127.0.0.1, or a Compose-only service name."
+    },
+    {
+      "type": "password",
+      "label": "Repository registration token",
+      "env_variable": "GITEA_RUNNER_TOKEN",
+      "required": false,
+      "hint": "Required on first installation. Obtain from repository Settings > Actions > Runners. After registration, clear this field and reset the registration token in Gitea; existing registration is reused."
+    },
+    {
+      "type": "text",
+      "label": "Runner name",
+      "env_variable": "GITEA_RUNNER_NAME",
+      "required": false,
+      "default": "runtipi-gitea-runner",
+      "hint": "Choose a unique name. Saved at registration; changing it here requires deliberate re-registration (see setup instructions)."
+    },
+    {
+      "type": "text",
+      "label": "Runner labels",
+      "env_variable": "GITEA_RUNNER_LABELS",
+      "required": false,
+      "default": "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04@sha256:210160412b02da0487974bac136ee66d2d31ab93d7cb0d50be2d476a45b7f67c",
+      "hint": "Comma-separated label:docker://image mappings. Default supports ubuntu-latest with Ubuntu 22.04, Git, Node and Python tools. Saved at registration; see documentation to change labels."
+    }
+  ]
+}
