@@ -3,7 +3,7 @@ x-runtipi:
 
 services:
   rclone-proxy:
-    image: nginx:1.31.10-alpine
+    image: nginx:1.31.11-alpine
     depends_on:
       rclone-ui:
         condition: service_started
