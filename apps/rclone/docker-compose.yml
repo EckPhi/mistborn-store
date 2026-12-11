@@ -71,7 +71,7 @@ services:
       internal_port: 5572
 
   rclone-ui:
-    image: rclone/rclone:1.76.0
+    image: rclone/rclone:1.76.1
     command:
       - gui
       - --addr
