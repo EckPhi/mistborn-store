@@ -54,7 +54,7 @@ services:
     x-runtipi:
       is_main: true
   docker:
-    image: docker:28.5.2-dind
+    image: docker:29.10.1-dind
     privileged: true
     # An explicit dockerd command bypasses the image's automatic TCP listeners.
     command: [dockerd, --host=unix:///runner-socket/docker.sock, --group=0]
