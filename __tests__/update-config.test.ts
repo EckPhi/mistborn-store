@@ -18,12 +18,17 @@ for (const format of ["json", "yml"]) {
       const configPath = path.join(directory, "config.json");
       fs.writeFileSync(configPath, JSON.stringify({ version: "6.1.0", tipi_version: 3, updated_at: 1 }));
       const composePath = path.join(directory, `docker-compose.${format}`);
-      fs.writeFileSync(composePath, format === "json" ? JSON.stringify({
-        services: [
-          { name: "docker", image: "docker:29.10.2-dind" },
-          { name: "runner", image: "registry.example.test:5000/gitea/runner:6.2.0", isMain: true },
-        ],
-      }) : `x-runtipi:\n  schema_version: 2\nservices:\n  docker:\n    image: docker:29.10.2-dind\n  runner:\n    image: registry.example.test:5000/gitea/runner:6.2.0\n    x-runtipi:\n      is_main: true\n`);
+      fs.writeFileSync(
+        composePath,
+        format === "json"
+          ? JSON.stringify({
+              services: [
+                { name: "docker", image: "docker:29.10.2-dind" },
+                { name: "runner", image: "registry.example.test:5000/gitea/runner:6.2.0", isMain: true },
+              ],
+            })
+          : "x-runtipi:\n  schema_version: 2\nservices:\n  docker:\n    image: docker:29.10.2-dind\n  runner:\n    image: registry.example.test:5000/gitea/runner:6.2.0\n    x-runtipi:\n      is_main: true\n",
+      );
       const before = Date.now();
       const result = spawnSync(process.execPath, ["scripts/update-config.ts", composePath, dependencyVersion], { encoding: "utf8" });
       expect(result.status).toBe(0);

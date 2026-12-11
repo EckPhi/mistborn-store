@@ -1,0 +1,27 @@
+name: Renovate Coder
+on:
+  workflow_dispatch:
+    inputs:
+      log_level:
+        type: choice
+        description: Log level
+        default: INFO
+        options:
+          - DEBUG
+          - INFO
+          - WARN
+          - ERROR
+          - FATAL
+
+jobs:
+  renovate:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/renovate-run.yml
+    with:
+      coder_only: true
+      log_level: ${{ inputs.log_level || 'INFO' }}
+    secrets:
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}

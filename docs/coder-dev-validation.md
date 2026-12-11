@@ -184,3 +184,25 @@ filesystem-monitor helpers are disabled. Regression cases cover nested ignore
 rules, negation, force-tracked ignored files, cache-named tracked files, newline
 filenames, nested repositories and failed evaluation preserving previous snapshots.
 The pinned full Python bookworm image inherits Git from buildpack-deps/scm.
+
+## Update and CI workflows
+
+The daily **Renovate** workflow excludes `apps/coder-dev/**` and
+`scripts/coder-dev/**`. To update Coder, open GitHub Actions → **Renovate Coder**
+→ **Run workflow**. This workflow is manual-only; choose `DEBUG` logging when
+investigating performance. Both entry points share `renovate-run.yml`, retain
+review labels/grouping and run the existing metadata/packaging hooks. Renovate
+installs hook dependencies but leaves full validation to PR CI.
+
+The scopes share a concurrency group and preserve existing Renovate branch names.
+Stale-branch pruning is disabled so either scope cannot close the other's PRs.
+Delete obsolete Renovate PRs/branches manually; merged branch cleanup is unchanged.
+
+In the **Test** workflow, `store` runs lint and the general suite, and `coder`
+runs the Coder Docker image smoke test, packaging checks, bootstrap/lifecycle
+regressions and Terraform provider plans. The Coder job runs when Coder sources,
+its tests, the shared image smoke script, Compose schemas/helpers, dependency
+manifests/locks or workflow files change. Unrelated app PRs skip it. The existing
+`test` status is an aggregate gate that waits for store validation and any
+required Coder validation. Keep `test` required in branch protection; the
+conditional `coder` job does not need its own required-check setting.

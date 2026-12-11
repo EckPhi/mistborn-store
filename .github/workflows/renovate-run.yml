@@ -1,0 +1,66 @@
+name: Renovate Runner
+
+on:
+  workflow_call:
+    inputs:
+      coder_only:
+        type: boolean
+        default: false
+      log_level:
+        type: string
+        default: INFO
+    secrets:
+      RENOVATE_TOKEN:
+        required: true
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    # Both scopes share branches/configuration; do not mutate them concurrently.
+    concurrency:
+      group: renovate-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun global packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/global
+          key: ${{ runner.os }}-bun-global-renovate-40
+          restore-keys: |
+            ${{ runner.os }}-bun-global-
+
+      - name: Install Renovate
+        run: bun install -g renovate@40
+
+      - name: Run renovate
+        env:
+          # PAT (or GitHub App token) so Renovate-opened PRs trigger CI.
+          # GITHUB_TOKEN-authored PRs do not fire other workflows.
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          GH_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          LOG_LEVEL: ${{ inputs.log_level }}
+          # Force scope after repository presets. Scoped runs must not prune PRs
+          # belonging to the other scope; retain existing branch names.
+          RENOVATE_FORCE: >-
+            ${{ inputs.coder_only && '{"includePaths":["apps/coder-dev/**","scripts/coder-dev/**"],"pruneStaleBranches":false}' || '{"ignorePaths":["**/node_modules/**","**/bower_components/**","apps/coder-dev/**","scripts/coder-dev/**"],"pruneStaleBranches":false}' }}
+        run: |
+          # Keep credentials available when Git follows a GitHub URL redirect.
+          gh auth setup-git --hostname github.com
+          renovate --token "$RENOVATE_TOKEN" ${{ github.repository }}

@@ -38,7 +38,7 @@ const updateAppConfig = async (packageFile: string, newVersion: string) => {
       const compose = isJson ? JSON.parse(source) : parse(source);
       type Service = { image: string; isMain?: boolean; "x-runtipi"?: { is_main?: boolean } };
       const services = Object.values(compose.services) as Service[];
-      const mainServices = services.filter((service) => isJson ? service.isMain : service["x-runtipi"]?.is_main);
+      const mainServices = services.filter((service) => (isJson ? service.isMain : service["x-runtipi"]?.is_main));
       if (mainServices.length !== 1) throw new Error("Expected exactly one main service");
       // Renovate's newVersion may belong to a sidecar. The displayed app version
       // always follows the main image, while every dependency update bumps Tipi.
