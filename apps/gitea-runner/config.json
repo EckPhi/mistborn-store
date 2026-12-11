@@ -10,8 +10,8 @@
     "automation"
   ],
   "description": "Run repository-scoped Gitea Actions workflows using a separate runner and persistent Docker-in-Docker storage. Includes an Ubuntu job image for checkout and Python workflows. Requires privileged Docker-in-Docker; use only with trusted workflows.",
-  "tipi_version": 3,
-  "version": "29.10.2",
+  "tipi_version": 4,
+  "version": "6.2.0",
   "source": "https://gitea.com/gitea/runner",
   "website": "https://docs.gitea.com/runner/",
   "exposable": false,
@@ -23,7 +23,7 @@
   "min_tipi_version": "4.10.1",
   "dynamic_config": true,
   "created_at": 1781308800000,
-  "updated_at": 1796987659184,
+  "updated_at": 1796989700265,
   "form_fields": [
     {
       "type": "text",
