@@ -187,7 +187,7 @@ The pinned full Python bookworm image inherits Git from buildpack-deps/scm.
 
 ## Update and CI workflows
 
-The daily **Renovate** workflow excludes `apps/coder-dev/**` and
+The hourly **Renovate** workflow (at minute 17) excludes `apps/coder-dev/**` and
 `scripts/coder-dev/**`. To update Coder, open GitHub Actions → **Renovate Coder**
 → **Run workflow**. This workflow is manual-only; choose `DEBUG` logging when
 investigating performance. Both entry points share `renovate-run.yml`, retain
