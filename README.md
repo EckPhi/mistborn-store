@@ -15,6 +15,11 @@ Add this repository as a custom app store in your Runtipi instance:
 
 See the [Runtipi custom app store guide](https://runtipi.io/docs/guides/create-your-own-app-store) for details.
 
+## Plugins
+
+The [plugin catalog](plugins/README.md) contains Tailscale networking and dashboard insights.
+It requires the [Runtipi plugin fork](https://github.com/EckPhi/runtipi); official Runtipi does not expose a Plugins tab.
+
 ## Maintaining apps in a terminal
 
 Run `bun install` and `bun run tui` to open the Rust terminal UI. Browse apps,
