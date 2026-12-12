@@ -3,7 +3,7 @@ x-runtipi:
 
 services:
   pangolin-connector:
-    image: fosrl/newt:1.22.1
+    image: fosrl/newt:1.22.2
     environment:
       PANGOLIN_ENDPOINT: ${PANGOLIN_CONNECTOR_ENDPOINT}
       NEWT_ID: ${PANGOLIN_CONNECTOR_ID}
