@@ -15,6 +15,10 @@
       },
       "environment": [
         {
+          "key": "QDB_HTTP_ALLOWED_HOSTS",
+          "value": "${APP_HOST}"
+        },
+        {
           "key": "QDB_PG_USER",
           "value": "${QUESTDB_PG_USER}"
         },

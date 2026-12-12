@@ -22,6 +22,8 @@ The per-process file-descriptor limit is a separate knob: containers inherit it 
 - **PostgreSQL wire**: `<host-ip>:8812` — connect with any Postgres client using the username/password configured in the app settings. A second, read-only account (default `viewer`, SELECT only) can be enabled in the settings — use that one for Grafana and other dashboards.
 - **ILP over TCP**: `<host-ip>:9009` — legacy InfluxDB line protocol socket.
 
+QuestDB 10.3.0 checks HTTP hostnames when HTTP authentication is disabled. The app allows Runtipi's generated hostname through `QDB_HTTP_ALLOWED_HOSTS=${APP_HOST}` so domain access works while retaining the hostname check. PostgreSQL wire credentials apply only to port 8812; they do not enable HTTP authentication. See the [QuestDB HTTP server documentation](https://questdb.com/docs/configuration/http-server/).
+
 ## Retention pipeline (maintenance sidecar)
 
 The app ships a small `questdb-jobs` sidecar that implements a configurable multi-stage downsampling and retention pipeline on top of QuestDB's native materialized views and TTLs.
