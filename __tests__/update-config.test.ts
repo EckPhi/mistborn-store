@@ -40,3 +40,30 @@ for (const format of ["json", "yml"]) {
     });
   }
 }
+
+test.each([
+  {
+    id: "go2rtc",
+    services: [{ name: "go2rtc", image: "alexxit/go2rtc:1.11.0", networkMode: "host" }],
+    expectedVersion: "1.11.0",
+  },
+  {
+    id: "home-assistant",
+    services: [
+      { name: "filebrowser", image: "filebrowser/filebrowser:2.55.0" },
+      { name: "home-assistant", image: "ghcr.io/home-assistant/home-assistant:2026.12.0", networkMode: "host" },
+    ],
+    expectedVersion: "2026.12.0",
+  },
+])("legacy app $id updates its metadata without a main marker", ({ id, services, expectedVersion }) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "update-config-"));
+  directories.push(directory);
+  const configPath = path.join(directory, "config.json");
+  fs.writeFileSync(configPath, JSON.stringify({ id, version: "old", tipi_version: 3, updated_at: 1 }));
+  const composePath = path.join(directory, "docker-compose.json");
+  fs.writeFileSync(composePath, JSON.stringify({ services }));
+
+  const result = spawnSync(process.execPath, ["scripts/update-config.ts", composePath, "2.55.0"], { encoding: "utf8" });
+  expect(result.status).toBe(0);
+  expect(JSON.parse(fs.readFileSync(configPath, "utf8"))).toMatchObject({ version: expectedVersion, tipi_version: 4 });
+});

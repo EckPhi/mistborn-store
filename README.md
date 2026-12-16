@@ -63,6 +63,7 @@ pending; the experimental Coder provisioning bridge is separate from the core.
 | <img src="apps/gitea-runner/metadata/logo.jpg" width="32"> | [Gitea Runner](https://gitea.com/gitea/runner) | Gitea Actions runner with a dedicated Docker-in-Docker daemon |
 | <img src="apps/go2rtc/metadata/logo.jpg" width="32"> | [go2rtc](https://github.com/AlexxIT/go2rtc) | Ultimate camera streaming (RTSP, WebRTC, HomeKit) |
 | <img src="apps/grist/metadata/logo.jpg" width="32"> | [Grist](https://github.com/gristlabs/grist-core) | Grist spreadsheet-database with the built-in MCP server enabled |
+| <img src="apps/hermes-agent/metadata/logo.jpg" width="32"> | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Self-hosted AI assistant with memory, skills, and scheduled tasks |
 | <img src="apps/home-assistant/metadata/logo.jpg" width="32"> | [Home Assistant](https://github.com/home-assistant/core) | Open-source home automation hub with built-in config file browser |
 | <img src="apps/home-assistant-matter-hub/metadata/logo.jpg" width="32"> | [Home Assistant Matter Hub](https://github.com/RiDDiX/home-assistant-matter-hub) | Bridge Home Assistant entities to Matter controllers |
 | <img src="apps/homeway/metadata/logo.jpg" width="32"> | [Homeway](https://homeway.io) | Free, secure remote access for Home Assistant |

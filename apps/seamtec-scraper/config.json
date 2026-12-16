@@ -10,8 +10,8 @@
     "data"
   ],
   "description": "Read-only scraper for the Seamtec SCADA web UI (scc.seamtec.net). Includes a dashboard and form-based configuration editor with validation, connectivity tests, persistent Save, and runtime Apply without a restart. Emits datapoints to stdout, QuestDB/InfluxDB line protocol, MQTT, or Telegraf HTTP.",
-  "tipi_version": 20,
-  "version": "1.9.2",
+  "tipi_version": 21,
+  "version": "1.10.2",
   "source": "https://github.com/EckPhi/seamtec-scraper",
   "website": "https://github.com/EckPhi/seamtec-scraper",
   "exposable": true,
@@ -20,7 +20,7 @@
     "amd64"
   ],
   "created_at": 1784419200000,
-  "updated_at": 1786633202711,
+  "updated_at": 1797461013569,
   "dynamic_config": true,
   "form_fields": [
     {
@@ -39,17 +39,9 @@
       "type": "text",
       "label": "Config file",
       "env_variable": "SEAMTEC_CONFIG_FILE",
-      "required": true,
+      "required": false,
       "default": "/config/seamtec.toml",
       "hint": "/config/seamtec.toml is the editable Weissenberg+QuestDB config in app-data/data/config/ (default). The image itself ships only a placeholder config.toml without facility data."
-    },
-    {
-      "type": "text",
-      "label": "Sink override",
-      "env_variable": "SEAMTEC_SINK",
-      "required": false,
-      "default": "",
-      "hint": "Leave empty to use the sinks from the config file (recommended; the default config writes to the QuestDB app). Set e.g. stdout or ilp:host:9009 to override."
     },
     {
       "type": "text",

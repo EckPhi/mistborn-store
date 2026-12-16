@@ -1,0 +1,41 @@
+{
+  "name": "Hermes Agent",
+  "id": "hermes-agent",
+  "available": true,
+  "short_desc": "Self-hosted AI assistant with memory, skills, and scheduled tasks",
+  "author": "Nous Research",
+  "port": 9120,
+  "categories": ["ai", "automation"],
+  "description": "Hermes Agent is a self-hosted AI assistant with browser chat, persistent memory, reusable skills, scheduled tasks, and optional messaging integrations.",
+  "tipi_version": 1,
+  "version": "v1.0.5",
+  "source": "https://github.com/NousResearch/hermes-agent",
+  "website": "https://hermesagent.com",
+  "exposable": false,
+  "dynamic_config": true,
+  "min_tipi_version": "4.10.1",
+  "supported_architectures": ["amd64", "arm64"],
+  "form_fields": [
+    {
+      "type": "text",
+      "label": "Web app username",
+      "env_variable": "HERMES_WEBAPP_USERNAME",
+      "required": false,
+      "default": "admin"
+    },
+    {
+      "type": "password",
+      "label": "Web app password",
+      "env_variable": "HERMES_WEBAPP_PASSWORD",
+      "required": true
+    },
+    {
+      "type": "random",
+      "label": "Web app session signing key",
+      "env_variable": "HERMES_WEBAPP_SESSION_KEY",
+      "required": false,
+      "min": 32,
+      "encoding": "base64"
+    }
+  ]
+}

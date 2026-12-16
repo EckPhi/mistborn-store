@@ -2,7 +2,7 @@
 # Loaded when the app's "Config file" setting is /config/seamtec.toml.
 # Precedence: CLI args > env vars (SEAMTEC_*) > this file > defaults.
 # Username/password come from the app settings (environment) — do not put
-# them here. Leave the app's "Sink" setting empty so these sinks apply.
+# them here.
 
 [scraper]
 base_url = "https://scc.seamtec.net"

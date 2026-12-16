@@ -6,6 +6,7 @@ const packageFile = process.argv[2];
 const newVersion = process.argv[3];
 
 type AppConfig = {
+  id: string;
   tipi_version: number;
   version: string;
   updated_at: number;
@@ -36,13 +37,19 @@ const updateAppConfig = async (packageFile: string, newVersion: string) => {
       const source = await fs.readFile(packageFile, "utf-8");
       const isJson = packageFile.endsWith(".json");
       const compose = isJson ? JSON.parse(source) : parse(source);
-      type Service = { image: string; isMain?: boolean; "x-runtipi"?: { is_main?: boolean } };
+      type Service = { name?: string; image: string; isMain?: boolean; "x-runtipi"?: { is_main?: boolean } };
       const services = Object.values(compose.services) as Service[];
       const mainServices = services.filter((service) => (isJson ? service.isMain : service["x-runtipi"]?.is_main));
-      if (mainServices.length !== 1) throw new Error("Expected exactly one main service");
+      // Some published legacy apps have no main marker. Use the only service
+      // or the service named after the app when there are sidecars.
+      if (isJson && mainServices.length === 0) {
+        mainServices.push(...(services.length === 1 ? services : services.filter((service) => service.name === configParsed.id)));
+      }
+      const [mainService] = mainServices;
+      if (!mainService || mainServices.length !== 1) throw new Error("Expected exactly one main service");
       // Renovate's newVersion may belong to a sidecar. The displayed app version
       // always follows the main image, while every dependency update bumps Tipi.
-      const image = mainServices[0]!.image.split("@")[0]!;
+      const [image = ""] = mainService.image.split("@", 1);
       const tagSeparator = image.lastIndexOf(":");
       if (tagSeparator <= image.lastIndexOf("/") || tagSeparator === image.length - 1) {
         throw new Error("Main service image must have an explicit version tag");
