@@ -5,16 +5,22 @@
   "short_desc": "Self-hosted AI assistant with memory, skills, and scheduled tasks",
   "author": "Nous Research",
   "port": 9120,
-  "categories": ["ai", "automation"],
+  "categories": [
+    "ai",
+    "automation"
+  ],
   "description": "Hermes Agent is a self-hosted AI assistant with browser chat, persistent memory, reusable skills, scheduled tasks, and optional messaging integrations.",
-  "tipi_version": 1,
-  "version": "v1.0.5",
+  "tipi_version": 2,
+  "version": "v2026.9.24",
   "source": "https://github.com/NousResearch/hermes-agent",
   "website": "https://hermesagent.com",
   "exposable": false,
   "dynamic_config": true,
   "min_tipi_version": "4.10.1",
-  "supported_architectures": ["amd64", "arm64"],
+  "supported_architectures": [
+    "amd64",
+    "arm64"
+  ],
   "form_fields": [
     {
       "type": "text",
@@ -37,5 +43,6 @@
       "min": 32,
       "encoding": "base64"
     }
-  ]
+  ],
+  "updated_at": 1797461425424
 }
