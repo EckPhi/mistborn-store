@@ -2,7 +2,7 @@ x-runtipi:
   schema_version: 2
 services:
   gitea-runner:
-    image: gitea/runner:6.2.0
+    image: gitea/runner:6.2.1
     working_dir: /data
     entrypoint: [/sbin/tini, --, /bin/sh, -ec]
     command:
