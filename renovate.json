@@ -77,6 +77,16 @@
   ],
   "packageRules": [
     {
+      "description": "Exclude old Hermes date-based tags, which sort above the current semantic releases",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "nousresearch/hermes-agent"
+      ],
+      "allowedVersions": "!/^v?20[0-9]{2}\\./"
+    },
+    {
       "description": "Solid Edge uses a locally built image, not a Docker Hub repository",
       "matchDatasources": [
         "docker"
