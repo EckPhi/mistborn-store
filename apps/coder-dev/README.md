@@ -355,7 +355,9 @@ cross-host restoration have not been certified by this implementation.
 release only after CI and the disposable offload-and-restore pilot pass on AMD64
 and ARM64. The store's **Promote tested Coder releases** workflow polls hourly,
 checks the release manifest, verifies the store candidate, and publishes the
-pinned digest for each runtime role. PostgreSQL upgrades remain manual.
+pinned digest for both Coder and the offload worker. Renovate opens PostgreSQL
+maintenance PRs for review within the current major version. Major PostgreSQL
+upgrades require a planned migration.
 
 Revision 85 runs bootstrap inside the Coder container. The supervisor starts
 Coder and bootstrap as UID 1000, and readiness requires both the API and

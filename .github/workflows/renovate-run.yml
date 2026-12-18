@@ -56,10 +56,10 @@ jobs:
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
           GH_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
           LOG_LEVEL: ${{ inputs.log_level }}
-          # Force scope after repository presets. Scoped runs must not prune PRs
-          # belonging to the other scope; retain existing branch names.
+          # Scheduled runs cover the entire store. The optional Coder-only run
+          # must not prune pull requests for other apps.
           RENOVATE_FORCE: >-
-            ${{ inputs.coder_only && '{"includePaths":["apps/coder-dev/**"],"pruneStaleBranches":false}' || '{"ignorePaths":["**/node_modules/**","**/bower_components/**","apps/coder-dev/**"],"pruneStaleBranches":false}' }}
+            ${{ inputs.coder_only && '{"includePaths":["apps/coder-dev/**"],"pruneStaleBranches":false}' || '{"ignorePaths":["**/node_modules/**","**/bower_components/**"],"pruneStaleBranches":false}' }}
         run: |
           # Keep credentials available when Git follows a GitHub URL redirect.
           gh auth setup-git --hostname github.com
