@@ -152,7 +152,7 @@ Pick the newest **immutable** tag, preferring clean semver. Some upstreams only 
 
 Gotcha: don't assume `latest` exists — some repos (e.g. invoice-collector) publish `0.1`/`master` and **no** `latest` tag at all, so `:latest` would fail to pull. Always verify the tag is in the registry listing.
 
-Note: `renovate.json` disables bumps for the DB images `mariadb`, `mysql`, `mongo`, `postgres`, `redis` (bumped manually). `matchPackageNames` must match the actual image/dep name — e.g. the image is `mongo`, not `mongodb`.
+Note: `renovate.json` disables bumps for `mariadb`, `mysql`, `mongo`, and `redis`. Renovate opens PostgreSQL maintenance PRs for review within the current major version. `matchPackageNames` must match the actual image/dep name — e.g. the image is `mongo`, not `mongodb`.
 
 ### Inspecting an image before packaging it
 

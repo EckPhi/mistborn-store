@@ -111,6 +111,7 @@
     },
     {
       "description": "Label safe updates outside reviewed apps so the auto-merge workflow merges them after CI passes",
+      "matchPackageNames": ["!postgres"],
       "matchFileNames": [
         "!apps/coder-dev/**",
         "!apps/omnigent/**",
@@ -137,13 +138,19 @@
         "mariadb",
         "mysql",
         "mongo",
-        "postgres",
         "redis"
       ],
       "enabled": false
     },
     {
-      "description": "Coder runtime pin updates are promoted together from tested Coder Platform releases",
+      "description": "Allow PostgreSQL maintenance releases for review and keep major upgrades manual",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major", "replacement", "rollback"],
+      "enabled": false
+    },
+    {
+      "description": "Review Coder PostgreSQL updates; the tested runtime image is promoted separately",
       "matchFileNames": [
         "apps/coder-dev/**"
       ],
