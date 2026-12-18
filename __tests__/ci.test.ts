@@ -30,10 +30,8 @@ const git = (directory: string, ...args: string[]) => {
 for (const [file, required] of [
   ["apps/gitea-runner/config.json", false],
   ["README.md", false],
-  ["apps/coder-dev/template/image/Dockerfile", true],
-  ["scripts/coder-dev/package.py", true],
-  ["tests/coder-dev/test_resources.py", true],
-  ["tests/platform/workspace-smoke.sh", true],
+  ["apps/coder-dev/docker-compose.yml", true],
+  ["__tests__/coder-dev.test.ts", true],
   ["scripts/compose.ts", true],
   ["scripts/update-config.ts", true],
   ["apps/compose-yaml-schema.json", true],

@@ -10,8 +10,8 @@
     "utilities"
   ],
   "description": "Coder with PostgreSQL, an automatically initialized administrator, general, Python, Rust and Flutter development templates and persistent workspaces.",
-  "tipi_version": 80,
-  "version": "v2.36.6",
+  "tipi_version": 84,
+  "version": "v2.36.6-platform.3",
   "source": "https://github.com/coder/coder",
   "website": "https://coder.com",
   "exposable": true,
@@ -107,6 +107,23 @@
       "hint": "Comma-separated LiteLLM aliases allowed for managed workspace keys. Add these models in LiteLLM first. Existing keys receive permission changes; wildcard access is rejected."
     },
     {
+      "type": "boolean",
+      "label": "Enable workspace archive offloading",
+      "env_variable": "CODER_DEV_OFFLOAD_ENABLED",
+      "required": false,
+      "default": "false",
+      "hint": "Configure the offload Kopia repository first. Only workspaces opted in from Coder are eligible."
+    },
+    {
+      "type": "number",
+      "label": "Hours stopped before offloading",
+      "env_variable": "CODER_DEV_OFFLOAD_IDLE_HOURS",
+      "required": false,
+      "default": "168",
+      "min": 1,
+      "hint": "The workspace must remain stopped and unused for at least this long."
+    },
+    {
       "type": "text",
       "label": "Docker sidecar AppArmor profile",
       "env_variable": "CODER_DEV_DOCKER_APPARMOR_PROFILE",
@@ -117,5 +134,5 @@
     }
   ],
   "created_at": 1790472900000,
-  "updated_at": 1794818859079
+  "updated_at": 1797584924789
 }

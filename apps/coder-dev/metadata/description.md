@@ -4,9 +4,9 @@ A remote development appliance for trusted users: Coder, PostgreSQL, a default
 general, Python, Rust and Flutter templates and an automatically created `dev`
 workspace. Flutter web/Linux development requires an AMD64 host; Android SDK
 setup is separate, and iOS/macOS builds require a Mac.
-Enter administrator username, email and password during installation. The
-initial workspace image builds on first setup, so allow several minutes for
-package downloads. Clean-host acceptance is pending manual installation.
+Enter administrator username, email and password during installation. Coder
+pulls the initial workspace image from GHCR, so allow several minutes for
+the download. Clean-host acceptance is pending manual installation.
 
 Connect VS Code, Cursor, JetBrains or `coder ssh dev`; open `/workspaces`, clone a
 repository, build and test remotely. Git/LFS, GCC/Clang, CMake/Ninja, debuggers,

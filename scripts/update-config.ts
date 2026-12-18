@@ -20,12 +20,6 @@ const updateAppConfig = async (packageFile: string, newVersion: string) => {
       if (result.status !== 0) process.exit(result.status ?? 1);
       return;
     }
-    if (packageFile.startsWith("apps/coder-dev/") || packageFile === "scripts/coder-dev/compose.template.yml") {
-      const { spawnSync } = await import("node:child_process");
-      const result = spawnSync("python3", ["scripts/coder-dev/update.py", packageFile], { stdio: "inherit" });
-      if (result.status !== 0) process.exit(result.status ?? 1);
-      return;
-    }
     const packageRoot = path.dirname(packageFile);
     const configPath = path.join(packageRoot, "config.json");
 

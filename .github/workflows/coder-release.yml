@@ -1,0 +1,45 @@
+name: Promote tested Coder releases
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: promote-coder-release
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Fetch and verify the release manifest
+        id: promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release=$(gh release view -R EckPhi/coder-platform --json tagName --jq .tagName)
+          asset="$RUNNER_TEMP/coder-release.json"
+          gh release download "$release" -R EckPhi/coder-platform --pattern release.json --output "$asset"
+          jq -e --arg release "$release" '.version == $release' "$asset"
+          if ! jq -e '.checks.ci == true and .checks.disposable_pilot == true' "$asset" >/dev/null; then
+            echo 'Latest release predates the automated pilot gate.'
+            exit 0
+          fi
+          bun scripts/promote-coder-release.ts "$asset"
+          if [[ -n "$(git status --porcelain -- apps/coder-dev)" ]]; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Verify the candidate store revision
+        if: steps.promote.outputs.changed == 'true'
+        run: |
+          bun run test
+          bun run lint:ci
+      - name: Publish the tested store pin
+        if: steps.promote.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/coder-dev/config.json apps/coder-dev/docker-compose.yml apps/coder-dev/release.json
+          git commit -m "Promote tested Coder Platform $(jq -er .version apps/coder-dev/config.json)"
+          git push origin HEAD:main

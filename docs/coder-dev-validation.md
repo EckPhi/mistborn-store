@@ -206,3 +206,83 @@ manifests/locks or workflow files change. Unrelated app PRs skip it. The existin
 `test` status is an aggregate gate that waits for store validation and any
 required Coder validation. Keep `test` required in branch protection; the
 conditional `coder` job does not need its own required-check setting.
+
+## Prebuilt images and manual Kopia archive pilot
+
+Store revision 81 selects from 14 GHCR digests by stack, architecture and
+AI tools setting. The image lock comes from the
+[successful Coder Platform build](https://github.com/EckPhi/coder-platform/actions/runs/50153080248).
+The pinned RunTipi 4.10.1 generator and Docker Compose accepted the bundled
+app in private, direct-port, public-domain and local-domain modes.
+
+On December 17, 2026, an isolated ARM64 Docker Desktop Coder server with
+PostgreSQL provisioned one disposable General workspace from the updated
+template and the published core image. The test used uniquely named volumes
+and disabled rootless Docker development. Coder reported the agent ready
+before and after recovery.
+
+The workspace was stopped through Coder. Kopia created and pinned its UUID
+snapshot, verified 100% of the archived files, and restored into staging. The
+staged tree matched the stopped workspace. The original directory was held
+aside while the restored copy took its UUID path. The same workspace then
+started in Coder, and SSH confirmed the Git commit, modified and untracked
+files, symlink, executable mode, and home file owned by UID 1000 with mode
+0600. The archive used a local Kopia repository with disposable data.
+
+## Automatic workspace offload
+
+Store revision 82 was exercised on one disposable Coder workspace with
+PostgreSQL, the published ARM64 General image and a local Kopia repository.
+Advancing only the test workspace's stop and last-used timestamps made it
+eligible immediately. The worker preserved its source and home with the app
+setting off and freed both directories with both opt-ins enabled. The
+workspace UUID directory and its migration marker remained in place.
+
+After eviction, temporarily removing the test repository caused the Coder
+start build to fail its storage postcondition. The archive record remained
+and the agent container was never created. Bringing the repository back and
+retrying start restored the same UUID without a manual import. SSH confirmed
+Git history, modified and untracked files, a symlink, a hardlink, executable
+mode, a private home file, and a user extended attribute. Regression tests
+also exercise failed verification, a concurrent start, and interrupted
+archive and restore transactions.
+
+## Coder Platform runtime release
+
+Store revision 83 pins
+[Coder Platform v2.36.6-platform.1](https://github.com/EckPhi/coder-platform/releases/tag/v2.36.6-platform.1)
+for the assets, Coder, bootstrap, and offload services. The registry digest
+resolves to Linux AMD64 and ARM64. The platform image owns runtime code,
+the workspace image lock, and the startup restore hook.
+
+On December 17, 2026, the published ARM64 image ran the store's Compose
+wiring with a localhost-only test port. Bootstrap published its embedded
+templates. The pilot used one opted-in General workspace and a local
+disposable Kopia repository. Offloading was inert with the app setting off.
+After enabling it and advancing the test timestamps, the worker archived and
+verified the workspace, then freed home and source. A simulated repository
+outage blocked startup before an agent container was created. Retrying
+start after recovery restored the same workspace UUID. SSH confirmed Git
+history, modified and untracked files, executable and private modes, a
+symlink, a hardlink, and an extended attribute.
+
+The store suite, published runtime smoke test, and RunTipi 4.10.1 Compose
+validation passed. The release pilot used a local archive backend.
+
+
+## Automated releases and combined startup
+
+Store revision 84 pins
+[Coder Platform v2.36.6-platform.3](https://github.com/EckPhi/coder-platform/releases/tag/v2.36.6-platform.3).
+The [release workflow](https://github.com/EckPhi/coder-platform/actions/runs/50261846392)
+passed all 14 workspace image builds and the native AMD64 and ARM64
+disposable pilots before publishing. Both pilots exercised a stopped,
+opted-in workspace through verified eviction, a simulated Kopia outage,
+and a same-UUID restore.
+
+Coder now stages Kopia before opening its API. Bootstrap initializes volume
+permissions and drops privileges, so a separate assets service is no longer
+needed. The store promotion verified the runtime digest and left PostgreSQL
+on its existing version. The host updater was checked with a simulated RunTipi
+CLI for missing, failed, and successful release gates. Live host activation
+remains pending.

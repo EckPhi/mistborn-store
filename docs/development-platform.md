@@ -117,17 +117,16 @@ ccache is capped at 10 GB per workspace. Monitor `docker system df` and disk usa
 
 ## Upgrade and test
 
-Renovate discovers pinned deployment images and annotated workspace tool versions. Database image bumps remain manual. Platform updates require review and regenerate embedded sources through the update helpers. App changes increment `tipi_version`. Back up, stage the upgrade, validate migrations and restore before production rollout; Coder template publication does not automatically restart/update existing workspaces.
+Renovate discovers deployment image tags. Database image bumps remain manual. Promote the pinned Coder Platform runtime release to update the Coder app. The other platform apps regenerate embedded sources through their update helpers. App changes increment `tipi_version`. Back up, stage the upgrade, validate migrations and restore before production rollout; Coder template publication does not automatically restart/update existing workspaces.
 
 ```sh
 bun install
 bun run test
 bun run lint:ci
-python3 scripts/coder-dev/package.py
 python3 scripts/platform/package.py
 ```
 
-CI builds the general workspace image and runs tool/C++ smoke checks without paid LLM calls. For live integration, install the compatible MLflow SDK in an operator virtualenv, authenticate Coder CLI, load endpoint/MLflow credentials securely, then run:
+Coder Platform CI verifies the General workspace image and runs tool/C++ smoke checks without paid LLM calls. For live integration, install the compatible MLflow SDK in an operator virtualenv, authenticate Coder CLI, load endpoint/MLflow credentials securely, then run:
 
 ```sh
 python tests/platform/live.py prepare

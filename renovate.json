@@ -30,52 +30,18 @@
         "/^apps/[^/]+/docker-compose\\.yml$/"
       ],
       "matchStrings": [
-        "(?:^|\\n)[ \\t]+image:[ \\t]+(?<depName>[^ \\t\\r\\n]+):(?<currentValue>[^ \\t\\r\\n]+)[ \\t]*(?:\\r?\\n|$)"
+        "(?:^|\\n)[ \\t]+image:[ \\t]+(?<depName>[^ \\t\\r\\n@]+):(?<currentValue>[^ \\t\\r\\n@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?[ \\t]*(?:\\r?\\n|$)"
       ],
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^apps/coder-dev/template/image/Dockerfile$/"
-      ],
-      "matchStrings": [
-        "(?:^|\\n)FROM (?<depName>[^ :\\r\\n]+):(?<currentValue>[^ \\r\\n]+)"
-      ],
-      "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^apps/coder-dev/template/image/Dockerfile$/"
-      ],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^ ]+) depName=(?<depName>[^\\s]+)\\r?\\nARG [A-Z0-9_]+=(?<currentValue>[^\\r\\n]+)"
-      ]
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^apps/coder-dev/template/main\\.tf$/"
-      ],
-      "matchStrings": [
-        "name\\s*=\\s*\"(?<depName>docker):(?<currentValue>[^\"\\r\\n]+)\""
-      ],
-      "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^apps/coder-dev/template/image/Dockerfile$/"
-      ],
-      "matchStrings": [
-        "# renovate: datasource=git-refs depName=(?<depName>[^ ]+) ref=(?<currentValue>[^\\r\\n]+)\\r?\\nARG [A-Z0-9_]+=(?<currentDigest>[a-f0-9]{40})"
-      ],
-      "packageNameTemplate": "https://github.com/{{{depName}}}",
-      "datasourceTemplate": "git-refs"
     }
   ],
   "packageRules": [
+    {
+      "description": "Pin all Coder runtime roles together from the Coder Platform release",
+      "matchFileNames": ["apps/coder-dev/docker-compose.yml"],
+      "matchPackageNames": ["ghcr.io/eckphi/coder-platform/workspace"],
+      "enabled": false
+    },
     {
       "description": "Exclude old Hermes date-based tags, which sort above the current semantic releases",
       "matchDatasources": [
@@ -95,16 +61,6 @@
         "solid-edge-webtop"
       ],
       "enabled": false
-    },
-    {
-      "description": "Keep Coder's Python runtime on 3.14 until Omnigent's google-re2 dependency supports Python 3.15",
-      "matchFileNames": [
-        "apps/coder-dev/template/image/Dockerfile"
-      ],
-      "matchPackageNames": [
-        "python"
-      ],
-      "allowedVersions": "<3.15"
     },
     {
       "description": "The dashboard version is the verified release zip; update its checksum and Nginx image together by hand",
@@ -157,7 +113,6 @@
       "description": "Label safe updates outside reviewed apps so the auto-merge workflow merges them after CI passes",
       "matchFileNames": [
         "!apps/coder-dev/**",
-        "!scripts/coder-dev/**",
         "!apps/omnigent/**",
         "!apps/mlflow/**"
       ],
@@ -188,10 +143,9 @@
       "enabled": false
     },
     {
-      "description": "Coder deployment and workspace images require reviewed upgrades; generated runtime is repackaged by the app updater",
+      "description": "Coder runtime pin updates are promoted together from tested Coder Platform releases",
       "matchFileNames": [
-        "apps/coder-dev/**",
-        "scripts/coder-dev/**"
+        "apps/coder-dev/**"
       ],
       "automerge": false,
       "addLabels": [

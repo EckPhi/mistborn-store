@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import fs from "node:fs";
 import { readCompose } from "../scripts/compose";
 
 const { document } = readCompose("apps/kopia");
@@ -28,13 +27,11 @@ describe("Kopia Coder backup boundary", () => {
     expect(service.volumes).toContain("${APP_DATA_DIR}/rclone:/app/rclone");
   });
 
-  test("Coder shutdown retains lifecycle handling without copying files into app-data", () => {
+  test("gives the platform bootstrap time to stop workspaces without mounting app-data snapshots", () => {
     const { document: coder } = readCompose("apps/coder-dev");
-    const mounts = coder.services["coder-dev-bootstrap"].volumes.join(" ");
-    expect(mounts).not.toMatch(/legacy-workspaces|snapshots/);
-    const bootstrap = fs.readFileSync("apps/coder-dev/bootstrap/bootstrap.py", "utf8");
-    expect(bootstrap).toContain("lifecycle.stop(api, journal");
-    expect(bootstrap).toContain("lifecycle.resume(api, journal");
-    expect(bootstrap).not.toContain("snapshot.create_snapshot");
+    const bootstrap = coder.services["coder-dev-bootstrap"];
+    expect(bootstrap.volumes).toContain("workspace-data:/workspaces");
+    expect(bootstrap.volumes.join(" ")).not.toMatch(/legacy-workspaces|snapshots/);
+    expect(bootstrap.stop_grace_period).toBe("30m");
   });
 });

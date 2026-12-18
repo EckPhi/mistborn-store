@@ -22,12 +22,12 @@ Do not interpret the unit tests as a production deployment certification.
    memory start unlimited; host Docker access starts disabled; telemetry is off.
 4. Enable RunTipi's direct port or choose a domain with HTTPS. Open the app,
    sign in, then wait for `dev` to show its agent connected. The first workspace
-   builds its development image on the host, which can take several minutes.
+   start pulls the pinned [Coder Platform image](https://github.com/EckPhi/coder-platform)
+   from GHCR. Subsequent starts can reuse the local image.
 
-No script download, custom image publication, Docker GID entry or host SSH is
-needed for normal installation. The Compose source embeds the maintained runtime
-files in a deterministic archive. Internet access to registries, Debian package
-repositories, PyPI/npm and the Terraform registry is required on first setup.
+RunTipi downloads the pinned Coder Platform runtime. The image provides Coder,
+bootstrap, Kopia tooling and the templates. First setup requires Internet access
+to the container and Terraform registries.
 
 RunTipi derives `CODER_ACCESS_URL` from `${APP_PROTOCOL}://${APP_DOMAIN}`.
 If that address cannot be resolved/reached by BOTH your clients and Docker
@@ -80,9 +80,9 @@ the workspace.
 ## Develop and add workspaces
 
 Choose `python-development`, `rust-development`, `flutter-development` or
-`general-development` when creating a workspace. Python includes Python 3.13,
+`general-development` when creating a workspace. Python includes Python 3.14,
 uv, Poetry and Chromium runtime dependencies for Playwright. Rust includes
-Rust 1.97.1, rustfmt, Clippy, rust-analyzer, the WASI target and native build
+Rust 1.100.0, rustfmt, Clippy, rust-analyzer, the WASI target and native build
 dependencies. Flutter includes Flutter 3.47.3/Dart, web/Linux tooling and JDK 17.
 
 The general workspace includes Codex, Claude Code, OMP and Mistral Vibe when
@@ -237,7 +237,8 @@ Control-plane files live under RunTipi's `${APP_DATA_DIR}`; workspace files use 
 | `coder-dev-workspaces` volume: `<uuid>/source/` | `/workspaces`, including uncommitted repositories | Critical |
 | `coder-dev-workspaces` volume: `<uuid>/home/` | `/home/coder`, SSH/Git/IDE/tool settings | Critical and possibly secret |
 | `coder-dev-caches` volume: `<uuid>/` | ccache, Conan, pip, uv, npm and pnpm | Disposable |
-| `runtime/` | Embedded scripts, template, matching CLI | Regenerable |
+| `runtime/` | Staged Kopia executable for restore | Regenerable |
+| `offload/` | Kopia connection, password and archived-workspace records | Critical and secret |
 
 The image filesystem is disposable. Source and home are directories within a
 Compose-owned named volume, so deleting a Coder workspace leaves them on disk.
@@ -343,33 +344,39 @@ cross-host restoration have not been certified by this implementation.
 - **PostgreSQL unavailable:** inspect its health/logs and disk space. Do not
   change the generated password or delete the existing database to repair it.
 - **Workspace build fails:** inspect the Coder provisioner job for package or
-  registry/network errors. The first image build downloads packages. Retry
+  registry/network errors. Check whether Docker can pull the image digest. Retry
   bootstrap after fixing connectivity; existing user data is retained.
 - **Bootstrap login fails:** supply the current administrator password in RunTipi;
   no password-reset behavior is performed. Keep bootstrap storage private.
 
-## Maintainer validation
+## Release updates
 
-```sh
-python3 scripts/coder-dev/package.py
-bun .github/scripts/readme-generator.ts
-bun install
-bun run test
-terraform -chdir=apps/coder-dev/template init -backend=false
-terraform -chdir=apps/coder-dev/template validate
-```
+[Coder Platform](https://github.com/EckPhi/coder-platform/releases) publishes a
+release only after CI and the disposable offload-and-restore pilot pass on AMD64
+and ARM64. The store's **Promote tested Coder releases** workflow polls hourly,
+checks the release manifest, verifies the store candidate, and publishes the
+pinned digest for each runtime role. PostgreSQL upgrades remain manual.
 
-The deterministic package step must follow runtime/template edits. The repository
-tests detect a stale embedded bundle. Provider versions and Linux architecture
-checksums are locked. Workspace base images and Python/npm utility versions are
-pinned; Debian apt packages and transitive Python/npm dependencies are not a
-fully frozen dependency snapshot, so rebuilds are not byte-for-byte identical.
-Renovate creates reviewable PRs for the app images and workspace Dockerfile.
-Provider updates are reviewed manually. The update helper synchronizes the two
-Coder service images, preserves the main Coder version when a helper changes,
-and regenerates the embedded runtime archive. Coder app updates require human review
-and never use the store's automatic merge label. Manual review must rerun
-[acceptance](../../tests/coder-dev/ACCEPTANCE.md) before claiming production readiness.
+Revision 84 folds the assets work into the existing runtime roles. The server stages
+Kopia before opening its API. Bootstrap prepares app-data and the workspace
+volumes before dropping to UID 1000 and publishing templates. The offload
+worker stays separate from the server and has no Docker socket. PostgreSQL holds
+the control-plane database.
+
+To apply promoted releases automatically, schedule
+`scripts/deploy-coder-update.sh` on the RunTipi host under the account that can
+run RunTipi CLI and Docker. Set `RUNTIPI_ROOT` to the RunTipi installation
+directory, `RUNTIPI_CODER_STORE` to the installed store name, and
+`RUNTIPI_CODER_CATALOG` to that synced store's absolute `apps/coder-dev`
+directory. The script requires Bash, `jq` and `flock`, and uses RunTipi's
+`appstore update` and `app update` commands. It updates only a newer store
+revision tied to a successful CI and pilot manifest, then checks the deployed
+digest and readiness. Production workspace template changes follow Coder's usual
+template update policy.
+
+See the [RunTipi acceptance checklist](../../tests/coder-dev/ACCEPTANCE.md) and
+[RunTipi CLI reference](https://runtipi.io/docs/reference/using-the-cli).
+
 # Modular platform additions
 
 ## Automatic LiteLLM workspace keys
@@ -411,3 +418,12 @@ See the [platform guide](../../docs/development-platform.md) for independent
 Omnigent/MLflow installation, credentials, backups and the experimental Coder
 provisioning bridge. [Current validation](../../docs/development-platform-validation.md)
 explicitly separates passing local checks from pending live acceptance.
+
+## Automatic workspace offloading
+
+RunTipi exposes **Enable workspace archive offloading** and **Hours stopped before
+offloading**. Offloading defaults off and also requires **Archive this workspace
+when inactive** in the Coder workspace settings. Configure an off-host Kopia
+repository before enabling it. Follow the
+[Coder Platform recovery guide](https://github.com/EckPhi/coder-platform/blob/main/docs/recovery.md#automatic-workspace-offloading)
+for repository setup, restore behavior and retention.

@@ -31,8 +31,7 @@ jobs:
           fi
           # Disable rename detection so moves out of Coder count as deletions.
           if git diff --no-renames --quiet "$BASE_SHA" "$HEAD_SHA" -- \
-            apps/coder-dev scripts/coder-dev tests/coder-dev \
-            tests/platform/workspace-smoke.sh __tests__/coder-dev.test.ts \
+            apps/coder-dev __tests__/coder-dev.test.ts \
             scripts/compose.ts scripts/update-config.ts \
             apps/dynamic-compose-schema.json apps/compose-yaml-schema.json \
             package.json bun.lock bun.lockb .github/workflows; then
@@ -75,14 +74,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
-      - name: Setup Terraform for Coder provider regression tests
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.15.5
-          terraform_wrapper: false
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Validate Coder image, packaging, bootstrap, lifecycle and provider plans
+      - name: Validate Coder runtime pin and RunTipi wiring
         run: bun test ./__tests__/coder-dev.test.ts
 
   # Preserve the existing required check name and wait for Coder when relevant.
