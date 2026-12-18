@@ -7,10 +7,15 @@ const root = "apps/coder-dev";
 const { document } = readCompose(root);
 const services = document.services;
 const config = JSON.parse(fs.readFileSync(`${root}/config.json`, "utf8"));
+const server = services["coder-dev"];
+const offload = services["coder-dev-offload"];
+const bootstrap = services["coder-dev-bootstrap"];
+const assets = services["coder-dev-assets"];
 const roles = {
   "coder-dev": "server",
-  "coder-dev-bootstrap": "bootstrap",
   "coder-dev-offload": "offload",
+  ...(bootstrap && { "coder-dev-bootstrap": "bootstrap" }),
+  ...(assets && { "coder-dev-assets": "assets" }),
 };
 const image = services["coder-dev"].image;
 
@@ -18,8 +23,7 @@ describe("Coder RunTipi deployment", () => {
   test("pins all configured runtime roles to the same published release", () => {
     expect(image).toMatch(/^ghcr[.]io[/]eckphi[/]coder-platform[/]workspace:v[\d.]+-platform[.]\d+@sha256:[a-f0-9]{64}$/);
     expect(config.version).toBe(image.split("@")[0]?.split(":").at(-1));
-    const runtimeRoles = services["coder-dev-assets"] ? { ...roles, "coder-dev-assets": "assets" } : roles;
-    for (const [service, role] of Object.entries(runtimeRoles)) {
+    for (const [service, role] of Object.entries(roles)) {
       expect(services[service].image).toBe(image);
       expect(services[service].command).toEqual([role]);
       expect(services[service].entrypoint).toBeUndefined();
@@ -56,10 +60,17 @@ describe("Coder RunTipi deployment", () => {
       expect(services["coder-dev"].depends_on["coder-dev-assets"]).toBeUndefined();
       // biome-ignore lint/suspicious/noTemplateCurlyInString: RunTipi expands the runtime mount.
       expect(services["coder-dev"].volumes).toContain("${APP_DATA_DIR}/runtime:/runtime");
-      expect(services["coder-dev-bootstrap"].volumes).toContain("workspace-caches:/caches");
+      expect((bootstrap ?? server).volumes).toContain("workspace-caches:/caches");
     }
-    expect(services["coder-dev-bootstrap"].depends_on["coder-dev"].condition).toBe("service_healthy");
-    expect(services["coder-dev-offload"].depends_on["coder-dev-bootstrap"].condition).toBe("service_healthy");
+    if (bootstrap) {
+      expect(bootstrap.depends_on["coder-dev"].condition).toBe("service_healthy");
+      expect(offload.depends_on["coder-dev-bootstrap"].condition).toBe("service_healthy");
+    } else {
+      expect(offload.depends_on).toEqual({ "coder-dev": { condition: "service_healthy" } });
+      expect(server.healthcheck.test.join(" ")).toContain("test -f /tmp/ready && curl");
+      expect(server.volumes.join(" ")).not.toContain(":/offload");
+      expect(server.stop_grace_period).toBe("32m");
+    }
     for (const service of Object.values(services) as Record<string, unknown>[]) {
       expect(service.ports).toBeUndefined();
       expect(service.privileged).toBeUndefined();
@@ -73,7 +84,7 @@ describe("Coder RunTipi deployment", () => {
     for (const name of ["coder-dev-bootstrap", "coder-dev-postgres", "coder-dev-assets", "coder-dev-offload"]) {
       if (services[name]) expect(services[name].volumes.join(" ")).not.toContain("docker.sock");
     }
-    expect(services["coder-dev-bootstrap"].user).toBe(services["coder-dev-assets"] ? "1000:1000" : "0:0");
+    expect((bootstrap ?? server).user).toBe(assets ? "1000:1000" : "0:0");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: Verify the literal Compose mount.
     expect(services["coder-dev-offload"].volumes).toContain("${APP_DATA_DIR}/bootstrap:/bootstrap:ro");
     expect(Object.keys(services["coder-dev-offload"].environment).join(" ")).not.toContain("ADMIN_PASSWORD");

@@ -29,9 +29,9 @@ describe("Kopia Coder backup boundary", () => {
 
   test("gives the platform bootstrap time to stop workspaces without mounting app-data snapshots", () => {
     const { document: coder } = readCompose("apps/coder-dev");
-    const bootstrap = coder.services["coder-dev-bootstrap"];
+    const bootstrap = coder.services["coder-dev-bootstrap"] ?? coder.services["coder-dev"];
     expect(bootstrap.volumes).toContain("workspace-data:/workspaces");
     expect(bootstrap.volumes.join(" ")).not.toMatch(/legacy-workspaces|snapshots/);
-    expect(bootstrap.stop_grace_period).toBe("30m");
+    expect(bootstrap.stop_grace_period).toBe(coder.services["coder-dev-bootstrap"] ? "30m" : "32m");
   });
 });

@@ -26,6 +26,7 @@ image=$(jq -er --arg version "$version" --argjson revision "$revision" '
 ' "$catalog/release.json")
 [[ "$image" =~ ^ghcr\.io/eckphi/coder-platform/workspace:v[0-9]+\.[0-9]+\.[0-9]+-platform\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
 grep -Fxq "    image: $image" "$catalog/docker-compose.yml"
+layout=$(jq -er '.layout // ""' "$catalog/release.json")
 
 matches_release() {
   local role=$1 expected=$2 id
@@ -37,7 +38,7 @@ matches_release() {
 ./runtipi-cli app update "$urn"
 for _attempt in {1..120}; do
   if matches_release coder-dev healthy &&
-     matches_release coder-dev-bootstrap healthy &&
+     { [[ "$layout" == embedded-bootstrap ]] || matches_release coder-dev-bootstrap healthy; } &&
      matches_release coder-dev-offload running; then
     echo "Coder $version is healthy"
     exit 0
