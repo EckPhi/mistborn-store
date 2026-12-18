@@ -18,7 +18,7 @@ services:
       start_period: 30s
       retries: 30
   coder-dev:
-    image: ghcr.io/eckphi/coder-platform/workspace:v2.36.6-platform.3@sha256:a848171921dbb15d6aa1f9c54f3ed485c1ff3be4d93eee9954d453362f671a19
+    image: ghcr.io/eckphi/coder-platform/workspace:v2.36.6-platform.4@sha256:021812a25ca94b31dfb574ea5370460221b1df3139926ec19e6c2eae0441dd21
     user: 0:0
     command:
       - server
@@ -32,34 +32,6 @@ services:
       CODER_PROVISIONER_DAEMONS: "1"
       CODER_CONFIG_DIR: /home/coder/.config/coderv2
       HOME: /home/coder
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ${APP_DATA_DIR}/coder:/home/coder
-      - ${APP_DATA_DIR}/runtime:/runtime
-    depends_on:
-      coder-dev-postgres:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - curl
-        - -fsS
-        - http://127.0.0.1:7080/healthz
-      interval: 10s
-      timeout: 5s
-      start_period: 30s
-      retries: 30
-    x-runtipi:
-      is_main: true
-      internal_port: 7080
-  coder-dev-bootstrap:
-    image: ghcr.io/eckphi/coder-platform/workspace:v2.36.6-platform.3@sha256:a848171921dbb15d6aa1f9c54f3ed485c1ff3be4d93eee9954d453362f671a19
-    user: 0:0
-    command:
-      - bootstrap
-    stop_grace_period: 30m
-    environment:
-      CODER_URL: http://coder-dev:7080
       CODER_DEV_ADMIN_USERNAME: ${CODER_DEV_ADMIN_USERNAME}
       CODER_DEV_ADMIN_EMAIL: ${CODER_DEV_ADMIN_EMAIL}
       CODER_DEV_ADMIN_PASSWORD: ${CODER_DEV_ADMIN_PASSWORD}
@@ -71,27 +43,30 @@ services:
       CODER_DEV_AI_GATEWAY_URL: ${CODER_DEV_AI_GATEWAY_URL:-}
       CODER_DEV_AI_GATEWAY_ADMIN_KEY: ${CODER_DEV_AI_GATEWAY_ADMIN_KEY:-}
       CODER_DEV_AI_GATEWAY_MODELS: ${CODER_DEV_AI_GATEWAY_MODELS:-coding,fast}
-      HOME: /state
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${APP_DATA_DIR}/coder:/home/coder
+      - ${APP_DATA_DIR}/runtime:/runtime
       - ${APP_DATA_DIR}/bootstrap:/state
       - workspace-data:/workspaces
       - workspace-caches:/caches
-      - ${APP_DATA_DIR}/offload:/offload
     depends_on:
-      coder-dev:
+      coder-dev-postgres:
         condition: service_healthy
     healthcheck:
       test:
-        - CMD
-        - python3
-        - -c
-        - from pathlib import Path; raise SystemExit(not Path('/tmp/ready').exists())
+        - CMD-SHELL
+        - test -f /tmp/ready && curl -fsS http://127.0.0.1:7080/healthz
       interval: 10s
       timeout: 5s
       start_period: 30m
-      retries: 3
+      retries: 30
+    x-runtipi:
+      is_main: true
+      internal_port: 7080
+    stop_grace_period: 32m
   coder-dev-offload:
-    image: ghcr.io/eckphi/coder-platform/workspace:v2.36.6-platform.3@sha256:a848171921dbb15d6aa1f9c54f3ed485c1ff3be4d93eee9954d453362f671a19
+    image: ghcr.io/eckphi/coder-platform/workspace:v2.36.6-platform.4@sha256:021812a25ca94b31dfb574ea5370460221b1df3139926ec19e6c2eae0441dd21
     user: 0:0
     command:
       - offload
@@ -104,7 +79,7 @@ services:
       - ${APP_DATA_DIR}/offload:/offload
       - workspace-data:/persistent
     depends_on:
-      coder-dev-bootstrap:
+      coder-dev:
         condition: service_healthy
 volumes:
   workspace-data:

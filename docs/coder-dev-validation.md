@@ -286,3 +286,15 @@ needed. The store promotion verified the runtime digest and left PostgreSQL
 on its existing version. The host updater was checked with a simulated RunTipi
 CLI for missing, failed, and successful release gates. Live host activation
 remains pending.
+
+
+## Embedded bootstrap
+
+Store revision 85 pins
+[Coder Platform v2.36.6-platform.4](https://github.com/EckPhi/coder-platform/releases/tag/v2.36.6-platform.4).
+The [native release workflow](https://github.com/EckPhi/coder-platform/actions/runs/50264687518)
+passed on AMD64 and ARM64. Each disposable pilot bootstrapped the combined
+container, archived and restored one opted-in workspace across a simulated
+Kopia outage, and verified that shutdown stopped and journaled that workspace
+before the Coder API exited. Restart resumed the same workspace UUID and
+preserved its source and home files. The offload service stayed separate.

@@ -322,7 +322,7 @@ cross-host restoration have not been certified by this implementation.
 
 ## Troubleshooting
 
-- **App opens but template/workspace is absent:** inspect the bootstrap service
+- **App opens but template/workspace is absent:** inspect the Coder service
   logs in RunTipi and Coder's template/workspace build logs. Restart the app to
   retry the failed stage. The bootstrap logs deliberately omit CLI output and
   API response bodies to prevent credential leaks.
@@ -357,11 +357,11 @@ and ARM64. The store's **Promote tested Coder releases** workflow polls hourly,
 checks the release manifest, verifies the store candidate, and publishes the
 pinned digest for each runtime role. PostgreSQL upgrades remain manual.
 
-Revision 84 folds the assets work into the existing runtime roles. The server stages
-Kopia before opening its API. Bootstrap prepares app-data and the workspace
-volumes before dropping to UID 1000 and publishing templates. The offload
-worker stays separate from the server and has no Docker socket. PostgreSQL holds
-the control-plane database.
+Revision 85 runs bootstrap inside the Coder container. The supervisor starts
+Coder and bootstrap as UID 1000, and readiness requires both the API and
+bootstrap. During shutdown it keeps Coder's API available until bootstrap has
+stopped and journaled the running workspaces. The offload worker remains
+separate and has no Docker socket. PostgreSQL holds the control-plane database.
 
 To apply promoted releases automatically, schedule
 `scripts/deploy-coder-update.sh` on the RunTipi host under the account that can

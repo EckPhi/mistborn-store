@@ -6,6 +6,7 @@ import { readCompose } from "../scripts/compose";
 const root = "apps/coder-dev";
 const { document } = readCompose(root);
 const services = document.services;
+const release = JSON.parse(fs.readFileSync(`${root}/release.json`, "utf8"));
 const config = JSON.parse(fs.readFileSync(`${root}/config.json`, "utf8"));
 const server = services["coder-dev"];
 const offload = services["coder-dev-offload"];
@@ -23,6 +24,10 @@ describe("Coder RunTipi deployment", () => {
   test("pins all configured runtime roles to the same published release", () => {
     expect(image).toMatch(/^ghcr[.]io[/]eckphi[/]coder-platform[/]workspace:v[\d.]+-platform[.]\d+@sha256:[a-f0-9]{64}$/);
     expect(config.version).toBe(image.split("@")[0]?.split(":").at(-1));
+    expect(image).toBe(release.image);
+    if (release.layout === "embedded-bootstrap") {
+      expect(Object.keys(services).sort()).toEqual(["coder-dev", "coder-dev-offload", "coder-dev-postgres"]);
+    }
     for (const [service, role] of Object.entries(roles)) {
       expect(services[service].image).toBe(image);
       expect(services[service].command).toEqual([role]);
