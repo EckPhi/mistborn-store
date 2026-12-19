@@ -13,7 +13,7 @@ services:
       timeout: 3s
       retries: 12
   mlflow-postgres:
-    image: postgres:17.11-bookworm
+    image: postgres:17.12-bookworm
     environment:
       POSTGRES_DB: mlflow
       POSTGRES_USER: mlflow

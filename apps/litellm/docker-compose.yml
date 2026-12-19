@@ -29,7 +29,7 @@ services:
       retries: 5
 
   litellm-db:
-    image: postgres:17.11-bookworm
+    image: postgres:17.12-bookworm
     environment:
       POSTGRES_DB: litellm
       POSTGRES_USER: litellm

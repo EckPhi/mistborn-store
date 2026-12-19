@@ -10,7 +10,7 @@
     "development"
   ],
   "description": "Independent Omnigent service for a modular remote development platform.",
-  "tipi_version": 6,
+  "tipi_version": 7,
   "version": "v0.26.0",
   "source": "https://github.com/omnigent-ai/omnigent",
   "exposable": true,
@@ -72,5 +72,5 @@
     }
   ],
   "created_at": 1790760001681,
-  "updated_at": 1797343174379
+  "updated_at": 1797683263062
 }
