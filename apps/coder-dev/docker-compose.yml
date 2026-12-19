@@ -2,7 +2,7 @@ x-runtipi:
   schema_version: 2
 services:
   coder-dev-postgres:
-    image: postgres:17.11-bookworm
+    image: postgres:17.12-bookworm
     environment:
       POSTGRES_DB: coder
       POSTGRES_USER: coder
