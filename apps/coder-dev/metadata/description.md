@@ -62,6 +62,10 @@ Kopia reads the retained named volume read-only; workspace caches are excluded.
 Configure its repository and schedule, then verify a restore. Stop workspaces for
 consistent snapshots. Graceful Coder shutdown still stops and later resumes the
 previously running workspaces, but no longer copies workspace data into app-data.
+For optional workspace offloading, enter the S3 repository details in the Coder
+app's RunTipi settings. Offloading requires both the app switch and a per-workspace
+opt-in. Continue to use the separate Kopia app for scheduled backups.
+
 Move old snapshots and legacy workspace/cache directories outside app-data only
 after verifying migration and recovery; otherwise RunTipi still backs them up.
 Use `coder.example.com` and `kopia.example.com` with RunTipi's reverse proxies;

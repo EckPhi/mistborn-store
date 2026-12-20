@@ -82,6 +82,26 @@ describe("Coder RunTipi deployment", () => {
     }
   });
 
+  test("passes optional S3 settings only to the offload worker", () => {
+    const prefix = "CODER_DEV_OFFLOAD_S3_";
+    for (const suffix of ["BUCKET", "PREFIX", "ENDPOINT", "REGION", "ACCESS_KEY", "SECRET_KEY", "PASSWORD", "CREATE"]) {
+      const field = config.form_fields.find(({ env_variable }: { env_variable: string }) => env_variable === prefix + suffix);
+      expect(field?.required).toBe(false);
+      if (["ACCESS_KEY", "SECRET_KEY", "PASSWORD"].includes(suffix)) expect(field.type).toBe("password");
+      if (suffix === "CREATE") expect(field.default).toBe("false");
+      const fallback = suffix === "CREATE" ? "false" : "";
+      expect(offload.environment[prefix + suffix]).toBe(`\${${prefix}${suffix}:-${fallback}}`);
+    }
+    for (const [name, service] of Object.entries(services)) {
+      if (name === "coder-dev-offload") continue;
+      const environment = (service as { environment?: Record<string, string> }).environment ?? {};
+      expect(Object.keys(environment).some((key) => key.startsWith(prefix))).toBe(false);
+    }
+    expect(config.form_fields.find(({ env_variable }: { env_variable: string }) => env_variable === "CODER_DEV_OFFLOAD_ENABLED").default).toBe(
+      "false",
+    );
+  });
+
   test("preserves persistent volume names and separates socket and repository access", () => {
     expect(document.volumes["workspace-data"].name).toBe("coder-dev-workspaces");
     expect(document.volumes["workspace-caches"].name).toBe("coder-dev-caches");

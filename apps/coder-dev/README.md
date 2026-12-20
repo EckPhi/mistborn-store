@@ -451,9 +451,22 @@ explicitly separates passing local checks from pending live acceptance.
 
 ## Automatic workspace offloading
 
-RunTipi exposes **Enable workspace archive offloading** and **Hours stopped before
-offloading**. Offloading defaults off and also requires **Archive this workspace
-when inactive** in the Coder workspace settings. Configure an off-host Kopia
-repository before enabling it. Follow the
-[Coder Platform recovery guide](https://github.com/EckPhi/coder-platform/blob/main/docs/recovery.md#automatic-workspace-offloading)
-for repository setup, restore behavior and retention.
+In the Coder app's RunTipi settings, enter the offload S3 bucket, dedicated
+prefix, access key, secret key and Kopia repository password. For S3-compatible
+providers, enter the HTTPS endpoint as a hostname and optional port. Set the
+region if required by the provider. Enable **Initialize a new offload repository**
+only for an unused prefix. Save with **Enable workspace archive offloading**
+off. The worker logs `Kopia S3 repository is ready.` when setup succeeds.
+Existing repository files take precedence over the form, including setups made
+through Docker. Keep the saved `offload/` files and credentials available for
+restores. Editing the form does not replace an existing connection.
+
+To test automatic offloading, enable the app setting and choose **Archive this
+workspace when inactive** on one disposable workspace using the latest template.
+Start it once, stop it, wait for the worker to archive it, and verify that
+starting it restores the files. Both opt-ins default off. The default idle
+threshold is seven days. Scheduled backups use the separate Kopia Workspace
+Backups app and its own repository.
+
+See the [Coder Platform recovery guide](https://github.com/EckPhi/coder-platform/blob/main/docs/recovery.md#automatic-workspace-offloading)
+for recovery, retention and troubleshooting.
