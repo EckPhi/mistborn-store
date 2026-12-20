@@ -10,8 +10,8 @@
     "utilities"
   ],
   "description": "Coder with PostgreSQL, an automatically initialized administrator, general, Python, Rust and Flutter development templates and persistent workspaces.",
-  "tipi_version": 92,
-  "version": "v2.36.6-platform.111",
+  "tipi_version": 93,
+  "version": "v2.36.6-platform.134",
   "source": "https://github.com/coder/coder",
   "website": "https://coder.com",
   "exposable": true,
@@ -125,6 +125,68 @@
     },
     {
       "type": "text",
+      "label": "Offload S3 bucket",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_BUCKET",
+      "required": false,
+      "hint": "S3 bucket for pinned workspace archives. Leave S3 fields empty to keep a manually configured repository."
+    },
+    {
+      "type": "text",
+      "label": "Offload S3 prefix",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_PREFIX",
+      "required": false,
+      "hint": "Use a dedicated path inside the bucket, such as coder-offload. Keep this separate from scheduled backups.",
+      "regex": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"
+    },
+    {
+      "type": "text",
+      "label": "Offload S3 endpoint",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_ENDPOINT",
+      "required": false,
+      "hint": "For S3-compatible storage, enter the HTTPS hostname and optional port, without https://. Leave blank for AWS S3.",
+      "regex": "^[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]{1,5})?$"
+    },
+    {
+      "type": "text",
+      "label": "Offload S3 region",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_REGION",
+      "required": false,
+      "hint": "Enter your storage provider’s region when required."
+    },
+    {
+      "type": "password",
+      "label": "Offload S3 access key ID",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_ACCESS_KEY",
+      "required": false,
+      "hint": "Use a dedicated key with access to the archive bucket and prefix.",
+      "regex": "^[^$\\r\\n]+$"
+    },
+    {
+      "type": "password",
+      "label": "Offload S3 secret access key",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_SECRET_KEY",
+      "required": false,
+      "hint": "Use a long-lived key for automatic restores. Dollar signs are unsupported by RunTipi Compose interpolation.",
+      "regex": "^[^$\\r\\n]+$"
+    },
+    {
+      "type": "password",
+      "label": "Offload Kopia repository password",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_PASSWORD",
+      "required": false,
+      "hint": "Save this off-host. Use the existing password when connecting to an existing repository. Enter at least 12 characters without dollar signs.",
+      "regex": "^[^$\\r\\n]{12,}$"
+    },
+    {
+      "type": "boolean",
+      "label": "Initialize a new offload repository",
+      "env_variable": "CODER_DEV_OFFLOAD_S3_CREATE",
+      "required": false,
+      "hint": "Enable only when using a new bucket or empty prefix. Leave off to connect to an existing Kopia repository.",
+      "default": "false"
+    },
+    {
+      "type": "text",
       "label": "Docker sidecar AppArmor profile",
       "env_variable": "CODER_DEV_DOCKER_APPARMOR_PROFILE",
       "required": false,
@@ -134,5 +196,5 @@
     }
   ],
   "created_at": 1790472900000,
-  "updated_at": 1797773360765
+  "updated_at": 1797779175869
 }
