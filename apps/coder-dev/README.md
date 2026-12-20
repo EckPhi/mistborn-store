@@ -322,6 +322,34 @@ cross-host restoration have not been certified by this implementation.
 
 ## Troubleshooting
 
+### RunTipi backup fails on `pprof`
+
+Coder's Terraform provider can leave a profiling socket named `pprof`
+in its provisioner cache. RunTipi cannot copy a Unix socket into a backup.
+New installs and updates use a container-local provisioner cache. A socket
+from an older revision can still prevent the backup that runs before updating.
+
+Stop Coder in RunTipi and wait for its workspaces and builds to stop. On the host,
+set `APP_DATA` to the absolute path of this Coder installation's app-data
+directory, then list the matching sockets:
+
+```sh
+sudo find "$APP_DATA" -xdev -type s -name pprof -print
+```
+
+If you find a socket under the old Coder provisioner cache, remove that exact
+socket while Coder is stopped. Set `SOCKET` to the full path you verified:
+
+```sh
+sudo test -S "$SOCKET" && sudo unlink "$SOCKET"
+```
+
+Retry the RunTipi backup and update with backups enabled. Preserve PostgreSQL
+data, workspace files, and the workspace and Kopia volumes. If the search
+returns no socket or a location outside the old provisioner cache, inspect the
+path before removing anything.
+
+
 - **App opens but template/workspace is absent:** inspect the Coder service
   logs in RunTipi and Coder's template/workspace build logs. Restart the app to
   retry the failed stage. The bootstrap logs deliberately omit CLI output and

@@ -106,6 +106,8 @@ describe("Coder RunTipi deployment", () => {
     expect(document.volumes["workspace-data"].name).toBe("coder-dev-workspaces");
     expect(document.volumes["workspace-caches"].name).toBe("coder-dev-caches");
     expect(services["coder-dev"].volumes).toContain("/var/run/docker.sock:/var/run/docker.sock");
+    expect(server.environment.CODER_CACHE_DIRECTORY).toBe("/tmp/coder-server-cache");
+    expect(server.volumes.some((volume: string) => volume.includes(":/tmp"))).toBe(false);
     for (const name of ["coder-dev-bootstrap", "coder-dev-postgres", "coder-dev-assets", "coder-dev-offload"]) {
       if (services[name]) expect(services[name].volumes.join(" ")).not.toContain("docker.sock");
     }

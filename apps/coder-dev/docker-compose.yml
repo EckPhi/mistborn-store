@@ -31,6 +31,7 @@ services:
       CODER_UPDATE_CHECK: "false"
       CODER_PROVISIONER_DAEMONS: "1"
       CODER_CONFIG_DIR: /home/coder/.config/coderv2
+      CODER_CACHE_DIRECTORY: /tmp/coder-server-cache
       HOME: /home/coder
       CODER_DEV_ADMIN_USERNAME: ${CODER_DEV_ADMIN_USERNAME}
       CODER_DEV_ADMIN_EMAIL: ${CODER_DEV_ADMIN_EMAIL}
