@@ -13,7 +13,7 @@ services:
       timeout: 3s
       retries: 12
   omnigent-postgres:
-    image: postgres:17.11-bookworm
+    image: postgres:17.12-bookworm
     environment:
       POSTGRES_DB: omnigent
       POSTGRES_USER: omnigent
