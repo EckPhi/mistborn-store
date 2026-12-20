@@ -10,7 +10,7 @@
     "utilities"
   ],
   "description": "Coder with PostgreSQL, an automatically initialized administrator, general, Python, Rust and Flutter development templates and persistent workspaces.",
-  "tipi_version": 92,
+  "tipi_version": 93,
   "version": "v2.36.6-platform.111",
   "source": "https://github.com/coder/coder",
   "website": "https://coder.com",
@@ -134,5 +134,5 @@
     }
   ],
   "created_at": 1790472900000,
-  "updated_at": 1797773360765
+  "updated_at": 1797797697214
 }
