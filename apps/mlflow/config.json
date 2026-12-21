@@ -10,8 +10,8 @@
     "development"
   ],
   "description": "Independent MLflow service for a modular remote development platform.",
-  "tipi_version": 6,
-  "version": "v3.18.1-full",
+  "tipi_version": 7,
+  "version": "v3.19.0-full",
   "source": "https://github.com/mlflow/mlflow",
   "exposable": true,
   "dynamic_config": true,
@@ -99,5 +99,5 @@
     }
   ],
   "created_at": 1790760001681,
-  "updated_at": 1797683263162
+  "updated_at": 1797843570276
 }
