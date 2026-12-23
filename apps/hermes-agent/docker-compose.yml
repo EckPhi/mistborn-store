@@ -2,7 +2,7 @@ x-runtipi:
   schema_version: 2
 services:
   hermes-agent:
-    image: nousresearch/hermes-agent:v1.0.8
+    image: nousresearch/hermes-agent:v1.1.0
     command: ["gateway", "run"]
     environment:
       TZ: ${TZ}
