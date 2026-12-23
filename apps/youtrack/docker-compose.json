@@ -46,7 +46,7 @@
     },
     {
       "name": "youtrack",
-      "image": "jetbrains/youtrack:2026.3.22418",
+      "image": "jetbrains/youtrack:2026.3.22691",
       "isMain": true,
       "internalPort": 8080,
       "dependsOn": {
