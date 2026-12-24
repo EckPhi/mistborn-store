@@ -10,8 +10,8 @@
     "automation"
   ],
   "description": "Hermes Agent is a self-hosted AI assistant with browser chat, persistent memory, reusable skills, scheduled tasks, and optional messaging integrations.",
-  "tipi_version": 5,
-  "version": "v1.1.0",
+  "tipi_version": 6,
+  "version": "v1.1.1",
   "source": "https://github.com/NousResearch/hermes-agent",
   "website": "https://hermesagent.com",
   "exposable": false,
@@ -44,5 +44,5 @@
       "encoding": "base64"
     }
   ],
-  "updated_at": 1798066840668
+  "updated_at": 1798154982881
 }
