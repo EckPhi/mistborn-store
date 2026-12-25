@@ -10,8 +10,8 @@
     "utilities"
   ],
   "description": "Scrape Dojo is a self-hosted web scraping platform. Scrapes are defined as JSONC config files (navigate / extract / transform / log actions) and run via a Puppeteer-driven browser, with a built-in UI and REST API on the same port. A single container serves both API and UI. The five auth/encryption secrets are generated automatically on install and persisted — no manual key generation needed. MFA is enabled by default; set 'Require MFA' to off if you don't want it. Leave 'Initialize database schema' on for the first start so the SQLite tables are created, then turn it off to avoid accidental schema changes on updates.",
-  "tipi_version": 1,
-  "version": "1.15.1",
+  "tipi_version": 2,
+  "version": "1.16.1",
   "source": "https://github.com/disane87/scrape-dojo",
   "website": "https://scrape-dojo.com",
   "exposable": true,
@@ -20,7 +20,7 @@
     "amd64"
   ],
   "created_at": 1781340500000,
-  "updated_at": 1781340500000,
+  "updated_at": 1798206820522,
   "dynamic_config": true,
   "form_fields": [
     {

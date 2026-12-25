@@ -4,7 +4,7 @@
   "services": [
     {
       "name": "scrape-dojo",
-      "image": "ghcr.io/disane87/scrape-dojo:1.15.1",
+      "image": "ghcr.io/disane87/scrape-dojo:1.16.1",
       "isMain": true,
       "internalPort": 80,
       "environment": [
