@@ -1,0 +1,212 @@
+# Runtipi reports an install or update as failed after its events timeout (5 minutes
+# by default), and `docker compose up` blocks on health conditions. Site creation can
+# take longer, so no service has a health condition on erpnext-setup. Services wait
+# inside their container until sites/.runtipi-ready matches the image instead.
+x-runtipi:
+  schema_version: 2
+
+services:
+  erpnext:
+    image: frappe/erpnext:v16.64.1
+    x-runtipi:
+      is_main: true
+      internal_port: 8080
+    command: [nginx-entrypoint.sh]
+    stop_signal: SIGQUIT
+    environment:
+      BACKEND: erpnext-backend:8000
+      SOCKETIO: erpnext-websocket:9000
+      FRAPPE_SITE_NAME_HEADER: frontend
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"
+      CLIENT_MAX_BODY_SIZE: 50m
+      PROXY_READ_TIMEOUT: "120"
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-backend:
+        condition: service_started
+      erpnext-websocket:
+        condition: service_started
+
+  erpnext-backend:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec start.sh
+    environment:
+      GUNICORN_WORKERS: "2"
+      GUNICORN_THREADS: "4"
+      GUNICORN_TIMEOUT: "120"
+      # Only this app's private network can reach the backend.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+
+  erpnext-websocket:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+
+  erpnext-queue-short:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+
+  erpnext-queue-long:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+
+  erpnext-scheduler:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench schedule
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+
+  # Creates the site on first start and migrates it after an image change. The
+  # .installing marker makes an interrupted first install start over; it is never
+  # present once a site has been created, so --force cannot hit a finished site.
+  erpnext-setup:
+    image: frappe/erpnext:v16.64.1
+    init: true
+    command:
+      - bash
+      - -c
+      - |
+        set -eo pipefail
+        # Drop the progress bar, which otherwise floods the log with thousands of updates.
+        quiet() { stdbuf -oL tr '\r' '\n' | sed -u '/^Updating DocTypes/d'; }
+        [ -s sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json
+        ls -1 apps > sites/apps.txt
+        bench set-config -g db_host erpnext-db
+        bench set-config -gp db_port 3306
+        bench set-config -g redis_cache redis://erpnext-redis-cache:6379
+        bench set-config -g redis_queue redis://erpnext-redis-queue:6379
+        bench set-config -g redis_socketio redis://erpnext-redis-queue:6379
+        bench set-config -gp socketio_port 9000
+        bench set-config -g webserver_host erpnext-backend
+        bench set-config -gp webserver_port 8000
+        bench set-config -g chromium_path /usr/lib/chromium/chromium-headless-shell
+        if [ ! -d sites/frontend ] || [ -f sites/.installing ]; then
+          echo "Creating the ERPNext site. This takes several minutes."
+          touch sites/.installing
+          bench new-site frontend --force --set-default --install-app erpnext \
+            --mariadb-user-host-login-scope='%' --db-root-username=root \
+            --db-root-password="$$ERPNEXT_DB_ROOT_PASSWORD" --admin-password="$$ERPNEXT_ADMIN_PASSWORD" 2>&1 | quiet
+          rm sites/.installing
+        elif ! cmp -s app-revisions.json sites/.runtipi-ready; then
+          echo "Migrating the ERPNext site to this version."
+          bench --site frontend migrate 2>&1 | quiet
+        fi
+        bench --site frontend set-config host_name "$$ERPNEXT_URL"
+        cp app-revisions.json sites/.runtipi-ready
+        echo "ERPNext is ready."
+        exec sleep infinity
+    environment:
+      ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
+      ERPNEXT_DB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD}
+      ERPNEXT_URL: ${APP_PROTOCOL}://${APP_DOMAIN}
+    volumes:
+      - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      erpnext-permissions:
+        condition: service_healthy
+      erpnext-db:
+        condition: service_healthy
+      erpnext-redis-cache:
+        condition: service_healthy
+      erpnext-redis-queue:
+        condition: service_healthy
+
+  erpnext-permissions:
+    image: busybox:1.38.0
+    init: true
+    command:
+      - sh
+      - -c
+      - chown -R 1000:0 /mnt/sites && touch /tmp/ready && exec tail -f /dev/null
+    volumes:
+      - ${APP_DATA_DIR}/sites:/mnt/sites
+    healthcheck:
+      test: [CMD, test, -f, /tmp/ready]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 12
+
+  erpnext-db:
+    image: mariadb:11.8.10
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
+    stop_grace_period: 1m
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD}
+      MARIADB_AUTO_UPGRADE: "1"
+      TZ: ${TZ}
+    volumes:
+      - ${APP_DATA_DIR}/db:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 10
+
+  erpnext-redis-cache:
+    image: redis:6.2.24-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  erpnext-redis-queue:
+    image: redis:6.2.24-alpine
+    volumes:
+      - ${APP_DATA_DIR}/redis-queue:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
