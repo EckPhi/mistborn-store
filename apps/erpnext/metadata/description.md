@@ -2,7 +2,7 @@
 
 ERPNext is an open-source ERP built on the Frappe Framework. It covers accounting with bank reconciliation and cost centres, invoicing, purchasing, sales, stock, projects, assets and manufacturing.
 
-This package runs the official `frappe/erpnext` image with its own MariaDB and Redis.
+This package runs the official `frappe/erpnext` image with its own MariaDB and Redis, plus a connector for importing bank transactions.
 
 ## Requirements
 
@@ -18,6 +18,16 @@ If downloading the image takes longer than Runtipi's events timeout, Runtipi can
 
 Sign in as **Administrator** with the password you chose during installation. The setup wizard then asks for country, currency, company and fiscal year.
 
+## Bank accounts
+
+The setup service also installs the community [Enable Banking connector](https://github.com/david-loe/enable_banking) from GitHub, at a fixed commit. It does nothing until you configure it. The connector is not made or supported by Frappe or Enable Banking.
+
+1. In the [Enable Banking control panel](https://enablebanking.com/cp/applications), register a **Production** application with the redirect URL `https://<your ERPNext domain>/api/method/enable_banking.onboarding.callback`. To use only your own accounts, choose **Activate by linking accounts**; this needs no contract.
+2. In ERPNext, open **Enable Banking Settings** and enter the application ID and the redirect URL. Paste the private key with **Private Key > Paste Private Key**, then enable the integration.
+3. Choose **Connect Bank**. Then create or select the ERPNext bank account for each account found.
+
+Only booked transactions are imported. They arrive as unreconciled bank transactions and post nothing to the ledger. Access to a bank expires after a time set by the bank, and has to be renewed with **Reauthorize**.
+
 ## Updates
 
 After an update to a new ERPNext version, the setup service migrates the database before the application starts. The page answers with 502 during that time.
@@ -29,7 +39,8 @@ Take a Runtipi backup before every update. Going back to an older version does n
 Everything is stored in the app-data directory:
 
 - `db`: the MariaDB database
-- `sites`: site configuration and uploaded files, including the encryption key for stored credentials
+- `apps`: the Enable Banking connector, downloaded again if missing
+- `sites`: site configuration and uploaded files, including the encryption key for stored credentials such as the bank connector's private key
 - `redis-queue`: queued background jobs
 
 Always back up and restore `db` and `sites` together. Keep the generated database root password from the app settings with the backup, and do not change it after the first start.
