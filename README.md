@@ -58,6 +58,7 @@ pending; the experimental Coder provisioning bridge is separate from the core.
 | <img src="apps/coder-dev/metadata/logo.jpg" width="32"> | [Coder Development Environment](https://github.com/coder/coder) | Persistent remote development workspaces with automatic Coder setup |
 | <img src="apps/decypharr/metadata/logo.jpg" width="32"> | [Decypharr](https://github.com/sirrobot01/decypharr) | Debrid and Usenet downloader for media automation |
 | <img src="apps/diyhue/metadata/logo.jpg" width="32"> | [diyHue](https://github.com/diyhue/diyHue) | Open-source Philips Hue bridge emulator |
+| <img src="apps/erpnext/metadata/logo.jpg" width="32"> | [ERPNext](https://github.com/frappe/erpnext) | Open-source ERP for accounting, invoicing, stock and projects |
 | <img src="apps/eufy-security-ws/metadata/logo.jpg" width="32"> | [Eufy Security WS](https://github.com/bropat/eufy-security-ws) | WebSocket server for Eufy Security devices |
 | <img src="apps/garage/metadata/logo.jpg" width="32"> | [Garage](https://git.deuxfleurs.fr/Deuxfleurs/garage) | S3-compatible object storage for self-hosting |
 | <img src="apps/gitea-runner/metadata/logo.jpg" width="32"> | [Gitea Runner](https://gitea.com/gitea/runner) | Gitea Actions runner with a dedicated Docker-in-Docker daemon |

@@ -1,0 +1,44 @@
+{
+  "name": "ERPNext",
+  "id": "erpnext",
+  "available": true,
+  "short_desc": "Open-source ERP for accounting, invoicing, stock and projects",
+  "author": "Frappe Technologies",
+  "port": 8103,
+  "categories": [
+    "finance",
+    "utilities"
+  ],
+  "description": "ERPNext is an open-source ERP built on the Frappe Framework. It covers accounting with bank reconciliation and cost centres, invoicing, purchasing, sales, stock, projects, assets and manufacturing. This package runs the official image with its own MariaDB and Redis, and creates and upgrades the ERPNext site automatically.",
+  "tipi_version": 1,
+  "version": "v16.64.1",
+  "source": "https://github.com/frappe/erpnext",
+  "website": "https://frappe.io/erpnext",
+  "exposable": true,
+  "supported_architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "created_at": 1798193258000,
+  "updated_at": 1798193258000,
+  "dynamic_config": true,
+  "min_tipi_version": "4.10.1",
+  "form_fields": [
+    {
+      "type": "password",
+      "label": "Administrator password",
+      "env_variable": "ERPNEXT_ADMIN_PASSWORD",
+      "required": true,
+      "min": 8,
+      "hint": "Password for the built-in Administrator account. Used only when the site is first created; change it later inside ERPNext."
+    },
+    {
+      "type": "random",
+      "label": "Database root password",
+      "env_variable": "ERPNEXT_DB_ROOT_PASSWORD",
+      "required": false,
+      "min": 32,
+      "hint": "Generated for database initialization on first start. Changing it later does not change the database password and breaks the app."
+    }
+  ]
+}
