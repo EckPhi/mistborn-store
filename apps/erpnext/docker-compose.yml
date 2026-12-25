@@ -1,7 +1,7 @@
 # Runtipi reports an install or update as failed after its events timeout (5 minutes
 # by default), and `docker compose up` blocks on health conditions. Site creation can
 # take longer, so no service has a health condition on erpnext-setup. Services wait
-# inside their container until sites/.runtipi-ready matches the image instead.
+# inside their container until sites/.runtipi-ready matches the image and the connector.
 x-runtipi:
   schema_version: 2
 
@@ -34,8 +34,10 @@ services:
     command:
       - bash
       - -c
-      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec start.sh
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
     environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
       GUNICORN_WORKERS: "2"
       GUNICORN_THREADS: "4"
       GUNICORN_TIMEOUT: "120"
@@ -43,6 +45,7 @@ services:
       FORWARDED_ALLOW_IPS: "*"
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -53,9 +56,13 @@ services:
     command:
       - bash
       - -c
-      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
+    environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -66,9 +73,13 @@ services:
     command:
       - bash
       - -c
-      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
+    environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -79,9 +90,13 @@ services:
     command:
       - bash
       - -c
-      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
+    environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -92,9 +107,13 @@ services:
     command:
       - bash
       - -c
-      - until cmp -s app-revisions.json sites/.runtipi-ready; do sleep 3; done; exec bench schedule
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
+    environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -112,6 +131,16 @@ services:
         set -eo pipefail
         # Drop the progress bar, which otherwise floods the log with thousands of updates.
         quiet() { stdbuf -oL tr '\r' '\n' | sed -u '/^Updating DocTypes/d'; }
+        # The connector is pure Python and the image already ships its dependencies, so it is
+        # mounted next to the image's own apps instead of being built into a custom image.
+        connector() { git -c safe.directory='*' -C apps/enable_banking "$$@"; }
+        if [ "$$(connector rev-parse HEAD 2>/dev/null)" != "$$ENABLE_BANKING_COMMIT" ]; then
+          echo "Downloading the Enable Banking connector."
+          connector init -q
+          connector fetch -q --depth 1 https://github.com/david-loe/enable_banking "$$ENABLE_BANKING_COMMIT"
+          connector checkout -q -f FETCH_HEAD
+        fi
+        ready() { cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT"; }
         [ -s sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json
         ls -1 apps > sites/apps.txt
         bench set-config -g db_host erpnext-db
@@ -126,24 +155,29 @@ services:
         if [ ! -d sites/frontend ] || [ -f sites/.installing ]; then
           echo "Creating the ERPNext site. This takes several minutes."
           touch sites/.installing
-          bench new-site frontend --force --set-default --install-app erpnext \
+          bench new-site frontend --force --set-default --install-app erpnext --install-app enable_banking \
             --mariadb-user-host-login-scope='%' --db-root-username=root \
             --db-root-password="$$ERPNEXT_DB_ROOT_PASSWORD" --admin-password="$$ERPNEXT_ADMIN_PASSWORD" 2>&1 | quiet
           rm sites/.installing
-        elif ! cmp -s app-revisions.json sites/.runtipi-ready; then
+        elif ! ready | cmp -s - sites/.runtipi-ready; then
           echo "Migrating the ERPNext site to this version."
+          bench --site frontend list-apps | grep '^enable_banking' >/dev/null ||
+            bench --site frontend install-app enable_banking 2>&1 | quiet
           bench --site frontend migrate 2>&1 | quiet
         fi
         bench --site frontend set-config host_name "$$ERPNEXT_URL"
-        cp app-revisions.json sites/.runtipi-ready
+        ready > sites/.runtipi-ready
         echo "ERPNext is ready."
         exec sleep infinity
     environment:
+      ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
       ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
       ERPNEXT_DB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD}
       ERPNEXT_URL: ${APP_PROTOCOL}://${APP_DOMAIN}
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
+      - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -160,9 +194,10 @@ services:
     command:
       - sh
       - -c
-      - chown -R 1000:0 /mnt/sites && touch /tmp/ready && exec tail -f /dev/null
+      - mkdir -p /mnt/apps/enable_banking && chown -R 1000:0 /mnt/sites /mnt/apps && touch /tmp/ready && exec tail -f /dev/null
     volumes:
       - ${APP_DATA_DIR}/sites:/mnt/sites
+      - ${APP_DATA_DIR}/apps:/mnt/apps
     healthcheck:
       test: [CMD, test, -f, /tmp/ready]
       interval: 5s

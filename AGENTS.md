@@ -260,6 +260,8 @@ MariaDB and Redis with healthchecks the main service can gate on:
 
 `healthcheck.sh` logs in with `.my-healthcheck.cnf` from the data directory. Runtipi makes app data world-writable after an install, MariaDB then ignores that file, and `--innodb_initialized` fails from there on. Where the root password is known, ping with it instead (see `apps/erpnext/docker-compose.yml`).
 
+ERPNext's Enable Banking connector is third-party code that handles bank data. It is pinned to a commit as `ENABLE_BANKING_COMMIT` in every service that loads it, and Renovate does not bump it. To update it, read the upstream diff, change all occurrences together, and increment `tipi_version`; the setup service then downloads and migrates it.
+
 `MYSQL_RANDOM_ROOT_PASSWORD: yes` plus a `random` form field for `MYSQL_PASSWORD`. The DB user is created on first boot only — say so in the field hint, because changing the password later just locks the app out.
 
 ### URL settings
