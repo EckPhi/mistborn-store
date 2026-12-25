@@ -1,0 +1,96 @@
+x-runtipi:
+  schema_version: 2
+services:
+  odoodb:
+    image: postgres:16.16
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${ODOO_COMMUNITY_POSTGRES_PASSWORD}
+      ODOO_COMMUNITY_DB_PASSWORD: ${ODOO_COMMUNITY_DB_PASSWORD}
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        test -n "$${ODOO_COMMUNITY_DB_PASSWORD}"
+        cat > /docker-entrypoint-initdb.d/10-odoo.sql <<'SQL'
+        \getenv odoo_password ODOO_COMMUNITY_DB_PASSWORD
+        CREATE ROLE odoo LOGIN CREATEDB PASSWORD :'odoo_password';
+        SQL
+        exec /usr/local/bin/docker-entrypoint.sh postgres
+    volumes:
+      - ${APP_DATA_DIR}/data/postgresql16:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 24
+  odoo-permissions:
+    image: odoo:20.0-20261215
+    user: "0:0"
+    network_mode: none
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        rm -f /tmp/ready
+        chown odoo:odoo /var/lib/odoo
+        touch /tmp/ready
+        exec sleep infinity
+    volumes:
+      - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo
+    healthcheck:
+      test: [CMD, test, -f, /tmp/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  odoo:
+    image: odoo:20.0-20261215
+    entrypoint:
+      - python3
+      - -c
+      - |
+        import configparser
+        import os
+        import sys
+        from pathlib import Path
+
+        config = configparser.ConfigParser(interpolation=None)
+        config["options"] = {
+            "admin_passwd": os.environ["ODOO_COMMUNITY_MASTER_PASSWORD"],
+            "db_host": "odoodb",
+            "db_user": "odoo",
+            "db_password": os.environ["ODOO_COMMUNITY_DB_PASSWORD"],
+            "data_dir": "/var/lib/odoo",
+            "http_interface": "0.0.0.0",
+            "proxy_mode": "True",
+        }
+        for key in ("admin_passwd", "db_password"):
+            if not config["options"][key]:
+                raise ValueError(f"{key} must be set")
+
+        addons = Path("/mnt/extra-addons")
+        if any(addons.glob("*/__manifest__.py")):
+            config["options"]["addons_path"] = str(addons)
+
+        config_path = "/tmp/runtipi-odoo.conf"
+        os.umask(0o077)
+        with open(config_path, "w") as config_file:
+            config.write(config_file)
+        os.umask(0o022)
+        os.environ["ODOO_RC"] = config_path
+        os.execvp("odoo", ["odoo", *sys.argv[1:]])
+    command: []
+    environment:
+      ODOO_COMMUNITY_MASTER_PASSWORD: ${ODOO_COMMUNITY_MASTER_PASSWORD}
+      ODOO_COMMUNITY_DB_PASSWORD: ${ODOO_COMMUNITY_DB_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo
+      - ${APP_DATA_DIR}/data/addons:/mnt/extra-addons:ro
+    depends_on:
+      odoodb:
+        condition: service_healthy
+      odoo-permissions:
+        condition: service_healthy
+    x-runtipi:
+      is_main: true
+      internal_port: 8069

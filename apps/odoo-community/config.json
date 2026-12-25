@@ -1,0 +1,46 @@
+{
+  "name": "Odoo Community",
+  "id": "odoo-community",
+  "available": true,
+  "short_desc": "Open-source ERP, accounting, CRM, and inventory management",
+  "author": "Odoo S.A.",
+  "port": 8169,
+  "categories": ["finance", "utilities"],
+  "description": "Odoo Community with PostgreSQL 16, persistent attachments and custom addons, and scripts for migrating an existing installation.",
+  "tipi_version": 1,
+  "version": "20.0-20261215",
+  "source": "https://github.com/odoo/odoo",
+  "website": "https://www.odoo.com/",
+  "exposable": true,
+  "dynamic_config": true,
+  "min_tipi_version": "4.10.1",
+  "supported_architectures": ["amd64", "arm64"],
+  "form_fields": [
+    {
+      "type": "random",
+      "label": "Odoo database manager master password",
+      "env_variable": "ODOO_COMMUNITY_MASTER_PASSWORD",
+      "required": false,
+      "min": 32,
+      "encoding": "hex"
+    },
+    {
+      "type": "random",
+      "label": "Odoo PostgreSQL user password",
+      "env_variable": "ODOO_COMMUNITY_DB_PASSWORD",
+      "required": false,
+      "min": 32,
+      "encoding": "hex",
+      "hint": "Saved when PostgreSQL is initialized. Keep this value with your backups."
+    },
+    {
+      "type": "random",
+      "label": "PostgreSQL administrator password",
+      "env_variable": "ODOO_COMMUNITY_POSTGRES_PASSWORD",
+      "required": false,
+      "min": 32,
+      "encoding": "hex",
+      "hint": "Saved when PostgreSQL is initialized. Keep this value with your backups."
+    }
+  ]
+}

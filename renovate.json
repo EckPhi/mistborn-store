@@ -110,12 +110,28 @@
       "automerge": false
     },
     {
+      "description": "Treat Odoo build dates as patches within an Odoo release series",
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["apps/odoo-community/docker-compose.yml"],
+      "matchPackageNames": ["odoo"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d{8})$"
+    },
+    {
+      "description": "Handle Odoo series changes with a staged database migration",
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["apps/odoo-community/docker-compose.yml"],
+      "matchPackageNames": ["odoo"],
+      "matchUpdateTypes": ["minor", "major", "replacement", "rollback"],
+      "enabled": false
+    },
+    {
       "description": "Label safe updates outside reviewed apps so the auto-merge workflow merges them after CI passes",
       "matchPackageNames": ["!postgres"],
       "matchFileNames": [
         "!apps/coder-dev/**",
         "!apps/omnigent/**",
-        "!apps/mlflow/**"
+        "!apps/mlflow/**",
+        "!apps/odoo-community/**"
       ],
       "matchUpdateTypes": [
         "minor",
