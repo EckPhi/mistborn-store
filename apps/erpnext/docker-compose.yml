@@ -185,7 +185,9 @@ services:
     volumes:
       - ${APP_DATA_DIR}/db:/var/lib/mysql
     healthcheck:
-      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      # healthcheck.sh cannot log in here: Runtipi makes app data world-writable after an
+      # install, and MariaDB then ignores the credentials file that script relies on.
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MARIADB_ROOT_PASSWORD" mariadb-admin ping --host=127.0.0.1 --user=root --silent']
       interval: 5s
       timeout: 5s
       start_period: 120s

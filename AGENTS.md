@@ -258,6 +258,8 @@ MariaDB and Redis with healthchecks the main service can gate on:
                    "interval": "10s", "timeout": "5s", "startPeriod": "10s", "retries": 5 } }
 ```
 
+`healthcheck.sh` logs in with `.my-healthcheck.cnf` from the data directory. Runtipi makes app data world-writable after an install, MariaDB then ignores that file, and `--innodb_initialized` fails from there on. Where the root password is known, ping with it instead (see `apps/erpnext/docker-compose.yml`).
+
 `MYSQL_RANDOM_ROOT_PASSWORD: yes` plus a `random` form field for `MYSQL_PASSWORD`. The DB user is created on first boot only — say so in the field hint, because changing the password later just locks the app out.
 
 ### URL settings

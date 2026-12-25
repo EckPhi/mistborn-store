@@ -10,7 +10,7 @@
     "utilities"
   ],
   "description": "ERPNext is an open-source ERP built on the Frappe Framework. It covers accounting with bank reconciliation and cost centres, invoicing, purchasing, sales, stock, projects, assets and manufacturing. This package runs the official image with its own MariaDB and Redis, and creates and upgrades the ERPNext site automatically.",
-  "tipi_version": 1,
+  "tipi_version": 2,
   "version": "v16.64.1",
   "source": "https://github.com/frappe/erpnext",
   "website": "https://frappe.io/erpnext",
@@ -20,7 +20,7 @@
     "arm64"
   ],
   "created_at": 1798193258000,
-  "updated_at": 1798193258000,
+  "updated_at": 1798201712344,
   "dynamic_config": true,
   "min_tipi_version": "4.10.1",
   "form_fields": [
