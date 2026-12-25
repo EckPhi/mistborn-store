@@ -4,9 +4,10 @@ Odoo Community includes CRM, sales, invoicing, inventory, and other apps you can
 enable as needed. This package runs Odoo 20 with PostgreSQL 16. The optional
 direct access port is 8169.
 
-On a new install, open `/web/database/manager` and create an Odoo database.
-Runtipi generates the database manager master password. To view it on the
-Docker host, run the following with the name of the Odoo web container.
+Set **Database manager master password** in the Runtipi app settings, then
+restart Odoo. Use that password at `/web/database/manager` to create or restore
+a database. Leave the field blank to use the generated password. You can view
+the generated value on the Docker host with the name of the Odoo web container.
 
 ```sh
 docker exec ODOO_WEB_CONTAINER printenv ODOO_COMMUNITY_MASTER_PASSWORD

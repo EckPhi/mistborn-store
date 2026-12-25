@@ -53,10 +53,18 @@ services:
         import os
         import sys
         from pathlib import Path
+        from passlib.hash import pbkdf2_sha512
+
+        master_password = (
+            os.getenv("ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE")
+            or os.environ["ODOO_COMMUNITY_MASTER_PASSWORD"]
+        )
+        if not master_password:
+            raise ValueError("Database manager master password must be set")
 
         config = configparser.ConfigParser(interpolation=None)
         config["options"] = {
-            "admin_passwd": os.environ["ODOO_COMMUNITY_MASTER_PASSWORD"],
+            "admin_passwd": pbkdf2_sha512.hash(master_password),
             "db_host": "odoodb",
             "db_user": "odoo",
             "db_password": os.environ["ODOO_COMMUNITY_DB_PASSWORD"],
@@ -64,9 +72,8 @@ services:
             "http_interface": "0.0.0.0",
             "proxy_mode": "True",
         }
-        for key in ("admin_passwd", "db_password"):
-            if not config["options"][key]:
-                raise ValueError(f"{key} must be set")
+        if not config["options"]["db_password"]:
+            raise ValueError("Database user password must be set")
 
         addons = Path("/mnt/extra-addons")
         if any(addons.glob("*/__manifest__.py")):
@@ -82,6 +89,7 @@ services:
     command: []
     environment:
       ODOO_COMMUNITY_MASTER_PASSWORD: ${ODOO_COMMUNITY_MASTER_PASSWORD}
+      ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE: ${ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE:-}
       ODOO_COMMUNITY_DB_PASSWORD: ${ODOO_COMMUNITY_DB_PASSWORD}
     volumes:
       - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo

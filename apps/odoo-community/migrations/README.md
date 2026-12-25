@@ -114,3 +114,44 @@ fresh staging instance if the target contains data you need to keep.
    and run the store's `scripts/update-config.ts` helper to sync the app
    version and bump `tipi_version`. PostgreSQL major upgrades also require
    a separate data directory and migration.
+
+## Rehearse a major upgrade with OpenUpgrade
+
+The optional runner currently supports **18.0 → 19.0** for modules with
+confirmed coverage in the pinned [OpenUpgrade revision](https://github.com/OCA/OpenUpgrade/commit/a40ddc1acbad232054a40433907d199a4f9e0e7d).
+It refuses 19.0 → 20.0 and other series changes. Modules with empty or
+unknown coverage, including custom addons absent from OCA's table, also block
+the run. Check the [19.0 → 20.0 migration tracker](https://github.com/OCA/OpenUpgrade/issues/6044)
+for progress on that path.
+
+On the staging Docker host, use Python 3, Git, Docker with BuildKit, and a
+local OpenUpgrade checkout containing the pinned commit. Use a private
+directory for the backup, migration log, and result.
+
+```bash
+git clone --branch 19.0 https://github.com/OCA/OpenUpgrade.git /path/to/OpenUpgrade
+python3 apps/odoo-community/migrations/openupgrade.py \
+  /secure-backups/odoo18 /path/to/OpenUpgrade --target 19.0
+```
+
+Without `--output` the runner checks `modules.csv` against OCA's coverage
+table and exits before starting Docker. Specify a new output directory to run
+the migration on a copy.
+
+```bash
+python3 apps/odoo-community/migrations/openupgrade.py \
+  /secure-backups/odoo18 /path/to/OpenUpgrade --target 19.0 \
+  --output /secure-backups/odoo19-rehearsal
+```
+
+The runner starts a disposable PostgreSQL container with no external network,
+restores the dump, and compares its installed modules with `modules.csv`
+before running OpenUpgrade. Odoo runs without an HTTP listener or cron. The
+runner removes the temporary containers and volume when it exits. A successful
+result includes the migrated dump and attachments in the format expected by
+`restore.sh`. Restore it to a private target-series staging instance and test
+your workflows there. An incomplete output directory may contain
+`openupgrade.log` for diagnosis. Use a fresh output directory for a retry.
+
+Runtipi continues to run the standard Odoo image during normal starts
+and updates. Run OpenUpgrade explicitly when rehearsing a major upgrade.
