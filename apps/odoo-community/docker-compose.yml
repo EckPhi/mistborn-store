@@ -26,7 +26,7 @@ services:
       start_period: 30s
       retries: 24
   odoo-permissions:
-    image: odoo:20.0-20261215
+    image: odoo:20.0-20261223
     user: "0:0"
     network_mode: none
     entrypoint: [/bin/sh, -ec]
@@ -44,7 +44,7 @@ services:
       timeout: 3s
       retries: 12
   odoo:
-    image: odoo:20.0-20261215
+    image: odoo:20.0-20261223
     entrypoint:
       - python3
       - -c
