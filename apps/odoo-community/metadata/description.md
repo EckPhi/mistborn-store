@@ -21,6 +21,32 @@ adding it. Back up the app settings with the data. The two PostgreSQL passwords
 are used at first initialization. Rotate them in PostgreSQL before changing
 their Runtipi settings.
 
+## Bank feeds and reconciliation
+
+Odoo Community imports no bank data and has no reconciliation screen. On its
+first start this package downloads community addons for both from GitHub (about
+280 MB of traffic, 6 MB kept in `data/store-addons`). Odoo answers once the
+download is done. Nothing changes in your database until you install an addon:
+open **Apps**, choose **Update Apps List**, and search for its name.
+
+- `om_account_reconcile`: reconciliation screen by Odoo Mates
+- `account_statement_import_online_enable_banking`: bank feed through
+  [Enable Banking](https://enablebanking.com), by Molnkontakt. It is written
+  for Odoo 19 and adjusted for Odoo 20 by this package.
+- `account_statement_import_sheet_file`: CSV and Excel statement import by OCA
+
+For the bank feed, register a **Production** application at Enable Banking with
+the redirect URL `https://<your Odoo domain>/enable_banking/callback`. You can
+restrict it to your own accounts, which needs no contract. In Odoo, set the
+bank account and the online source on the bank journal, then enter the
+application ID and private key in the provider and set the bank country. Banks
+usually allow only a few automatic requests a day, and one request is made per
+statement, so choose monthly statements before importing a longer period.
+
+A copy of a module in `data/addons` takes precedence over the downloaded one.
+
+## Moving from the official app
+
 If you're moving from the official Runtipi Odoo app, install this package
 alongside it and migrate the database and attachments before switching traffic.
 See the [migration guide and editable scripts](https://github.com/EckPhi/mistborn-store/tree/main/apps/odoo-community/migrations).

@@ -33,11 +33,12 @@ services:
     command:
       - |
         rm -f /tmp/ready
-        chown odoo:odoo /var/lib/odoo
+        chown odoo:odoo /var/lib/odoo /mnt/store-addons
         touch /tmp/ready
         exec sleep infinity
     volumes:
       - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo
+      - ${APP_DATA_DIR}/data/store-addons:/mnt/store-addons
     healthcheck:
       test: [CMD, test, -f, /tmp/ready]
       interval: 5s
@@ -51,9 +52,78 @@ services:
       - |
         import configparser
         import os
+        import shutil
         import sys
+        import tarfile
+        import urllib.request
         from pathlib import Path
         from passlib.hash import pbkdf2_sha512
+
+        # Community addons, fetched from GitHub at a fixed commit. They are only made
+        # available here; nothing changes in Odoo until one is installed under Apps.
+        STORE_ADDONS = {
+            "OCA/bank-statement-import/c8278a1859f873dd7417ca0ed1b4656e983c095b": [
+                "account_statement_import_base",
+                "account_statement_import_file",
+                "account_statement_import_online",
+                "account_statement_import_sheet_file",
+            ],
+            "OCA/account-reconcile/d8b8e4724de8396bede6b0a7f14235fdf04649a5": [
+                "account_statement_base",
+            ],
+            "molnkontakt/odoo-l10n-se/412788ba465729bb0698e35713adec9448bc4bb2": [
+                "account_statement_import_online_enable_banking",
+            ],
+            "odoomates/odooapps/dfe5f94900408e2bd0e9f2865c182fe33d3c032b": [
+                "om_account_reconcile",
+            ],
+        }
+        # The Enable Banking module is written for Odoo 19. These are the changes Odoo 20 needs.
+        ODOO_20_CHANGES = {
+            "__manifest__.py": [('"version": "19.0.', '"version": "20.0.')],
+            "models/online_bank_statement_provider.py": [
+                ("sanitized_acc_number", "sanitized_account_number"),
+                ('get_param("web.base.url")', 'get_str("web.base.url")'),
+                ("def _schedule_next_run(self):", "def _schedule_next_run(self, failed_since=None):"),
+                ("super()._schedule_next_run()", "super()._schedule_next_run(failed_since=failed_since)"),
+            ],
+        }
+
+        def fetch(source, modules, target):
+            owner, repo, commit = source.split("/")
+            print(f"Downloading addons from {owner}/{repo}", flush=True)
+            part = target.with_name(target.name + ".part")
+            shutil.rmtree(part, ignore_errors=True)
+            url = f"https://codeload.github.com/{owner}/{repo}/tar.gz/{commit}"
+            with urllib.request.urlopen(url, timeout=60) as response, tarfile.open(fileobj=response, mode="r|gz") as archive:
+                for member in archive:
+                    member.name = member.name.partition("/")[2]
+                    if member.name.split("/")[0] in modules:
+                        archive.extract(member, part, filter="data")
+            for module in modules:
+                if not (part / module / "__manifest__.py").is_file():
+                    raise RuntimeError(f"{module} is missing in {source}")
+            module = part / "account_statement_import_online_enable_banking"
+            if module.is_dir():
+                for name, changes in ODOO_20_CHANGES.items():
+                    text = (module / name).read_text()
+                    for old, new in changes:
+                        if old not in text:
+                            raise RuntimeError(f"{old} is missing in {name}")
+                        text = text.replace(old, new)
+                    (module / name).write_text(text)
+            part.rename(target)
+
+        store = Path("/mnt/store-addons")
+        store_paths = []
+        for source, modules in STORE_ADDONS.items():
+            target = store / source.replace("/", "_")
+            if not target.is_dir():
+                fetch(source, modules, target)
+            store_paths.append(target)
+        for path in store.iterdir():
+            if path not in store_paths:
+                shutil.rmtree(path, ignore_errors=True)
 
         master_password = (
             os.getenv("ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE")
@@ -75,9 +145,10 @@ services:
         if not config["options"]["db_password"]:
             raise ValueError("Database user password must be set")
 
+        # Your own copy of a module in data/addons wins over the store's.
         addons = Path("/mnt/extra-addons")
-        if any(addons.glob("*/__manifest__.py")):
-            config["options"]["addons_path"] = str(addons)
+        own_paths = [addons] if any(addons.glob("*/__manifest__.py")) else []
+        config["options"]["addons_path"] = ",".join(map(str, own_paths + store_paths))
 
         config_path = "/tmp/runtipi-odoo.conf"
         os.umask(0o077)
@@ -94,6 +165,7 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo
       - ${APP_DATA_DIR}/data/addons:/mnt/extra-addons:ro
+      - ${APP_DATA_DIR}/data/store-addons:/mnt/store-addons
     depends_on:
       odoodb:
         condition: service_healthy
