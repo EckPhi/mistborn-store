@@ -52,11 +52,13 @@ services:
       - |
         import configparser
         import hashlib
+        import http.client
         import os
         import shutil
         import sys
         import tarfile
         import urllib.request
+        import zlib
         from pathlib import Path
         from passlib.hash import pbkdf2_sha512
 
@@ -129,7 +131,16 @@ services:
             digest = hashlib.sha256(repr((modules, changes)).encode()).hexdigest()[:12]
             target = store / f"{source.replace('/', '_')}_{digest}"
             if not target.is_dir():
-                fetch(source, modules, changes, target)
+                try:
+                    fetch(source, modules, changes, target)
+                except (OSError, EOFError, http.client.HTTPException, tarfile.TarError, zlib.error) as error:
+                    # Odoo also has to start without GitHub. The next start tries again.
+                    owner, repo, _ = source.split("/")
+                    earlier = [path for path in store.glob(f"{owner}_{repo}_*") if path.suffix != ".part"]
+                    print(f"Could not download addons from {owner}/{repo}: {error!r}. "
+                          f"Starting {'with the earlier version' if earlier else 'without them'}.", flush=True)
+                    store_paths += earlier
+                    continue
             store_paths.append(target)
         for path in store.iterdir():
             if path not in store_paths:
