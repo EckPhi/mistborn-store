@@ -77,6 +77,9 @@ services:
             "odoomates/odooapps/dfe5f94900408e2bd0e9f2865c182fe33d3c032b": [
                 "om_account_reconcile",
             ],
+            "EckPhi/billcraft-plugins/2ec5197c062de6d18536080d61358a53b20812d2": [
+                "server/odoo-community/billcraft_connector",
+            ],
         }
         # The Enable Banking module is written for Odoo 19. These are the changes Odoo 20 needs.
         ODOO_20_CHANGES = {
@@ -98,10 +101,14 @@ services:
             with urllib.request.urlopen(url, timeout=60) as response, tarfile.open(fileobj=response, mode="r|gz") as archive:
                 for member in archive:
                     member.name = member.name.partition("/")[2]
-                    if member.name.split("/")[0] in modules:
-                        archive.extract(member, part, filter="data")
+                    for module in modules:
+                        if f"{member.name}/".startswith(f"{module}/"):
+                            # A module can be in a subfolder of its repository.
+                            member.name = Path(module).name + member.name.removeprefix(module)
+                            archive.extract(member, part, filter="data")
+                            break
             for module in modules:
-                if not (part / module / "__manifest__.py").is_file():
+                if not (part / Path(module).name / "__manifest__.py").is_file():
                     raise RuntimeError(f"{module} is missing in {source}")
             module = part / "account_statement_import_online_enable_banking"
             if module.is_dir():
