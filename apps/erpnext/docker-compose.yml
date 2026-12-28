@@ -1,7 +1,7 @@
 # Runtipi reports an install or update as failed after its events timeout (5 minutes
 # by default), and `docker compose up` blocks on health conditions. Site creation can
 # take longer, so no service has a health condition on erpnext-setup. Services wait
-# inside their container until sites/.runtipi-ready matches the image and the connector.
+# inside their container until sites/.runtipi-ready matches the image and the connectors.
 x-runtipi:
   schema_version: 2
 
@@ -34,10 +34,11 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
       GUNICORN_WORKERS: "2"
       GUNICORN_THREADS: "4"
       GUNICORN_TIMEOUT: "120"
@@ -46,6 +47,7 @@ services:
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -56,13 +58,15 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -73,13 +77,15 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -90,13 +96,15 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -107,13 +115,15 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking:ro
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins:ro
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -131,18 +141,33 @@ services:
         set -eo pipefail
         # Drop the progress bar, which otherwise floods the log with thousands of updates.
         quiet() { stdbuf -oL tr '\r' '\n' | sed -u '/^Updating DocTypes/d'; }
-        # The connector is pure Python and the image already ships its dependencies, so it is
-        # mounted next to the image's own apps instead of being built into a custom image.
-        connector() { git -c safe.directory='*' -C apps/enable_banking "$$@"; }
-        if [ "$$(connector rev-parse HEAD 2>/dev/null)" != "$$ENABLE_BANKING_COMMIT" ]; then
-          echo "Downloading the Enable Banking connector."
-          connector init -q
-          connector fetch -q --depth 1 https://github.com/david-loe/enable_banking "$$ENABLE_BANKING_COMMIT"
-          connector checkout -q -f FETCH_HEAD
-        fi
-        ready() { cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT"; }
+        # The connectors are pure Python and the image already ships their dependencies, so they
+        # are mounted instead of being built into a custom image. The BillCraft one is a folder
+        # of a larger repository, so it is found through PYTHONPATH and not in apps.
+        # Each download starts with an empty folder, because an interrupted one can leave locks or
+        # damaged files behind. Git sets HEAD last, so a matching commit is complete.
+        download() {
+          local name=$$1 dir=$$2 url=$$3 commit=$$4
+          connector() { git -c safe.directory='*' -C "$$dir" "$$@"; }
+          if [ "$$(cat "$$dir/.git/HEAD" 2>/dev/null)" != "$$commit" ]; then
+            echo "Downloading the $$name connector."
+            find "$$dir" -mindepth 1 -delete
+            connector init -q
+            connector fetch -q --depth 1 "$$url" "$$commit"
+            connector checkout -q -f FETCH_HEAD
+          fi
+        }
+        download "Enable Banking" apps/enable_banking https://github.com/david-loe/enable_banking "$$ENABLE_BANKING_COMMIT"
+        download BillCraft ../billcraft-plugins https://github.com/EckPhi/billcraft-plugins "$$BILLCRAFT_PLUGINS_COMMIT"
+        # The other services compare this with sites/.runtipi-ready before they start. It includes the
+        # commits on disk, so that they also wait if sites was restored without apps.
+        ready() {
+          cat app-revisions.json
+          echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"
+          cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD
+        }
         [ -s sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json
-        ls -1 apps > sites/apps.txt
+        (ls -1 apps; echo billcraft_connector) > sites/apps.txt
         bench set-config -g db_host erpnext-db
         bench set-config -gp db_port 3306
         bench set-config -g redis_cache redis://erpnext-redis-cache:6379
@@ -156,13 +181,16 @@ services:
           echo "Creating the ERPNext site. This takes several minutes."
           touch sites/.installing
           bench new-site frontend --force --set-default --install-app erpnext --install-app enable_banking \
+            --install-app billcraft_connector \
             --mariadb-user-host-login-scope='%' --db-root-username=root \
             --db-root-password="$$ERPNEXT_DB_ROOT_PASSWORD" --admin-password="$$ERPNEXT_ADMIN_PASSWORD" 2>&1 | quiet
           rm sites/.installing
         elif ! ready | cmp -s - sites/.runtipi-ready; then
           echo "Migrating the ERPNext site to this version."
-          bench --site frontend list-apps | grep '^enable_banking' >/dev/null ||
-            bench --site frontend install-app enable_banking 2>&1 | quiet
+          for app in enable_banking billcraft_connector; do
+            bench --site frontend list-apps | grep "^$$app" >/dev/null ||
+              bench --site frontend install-app "$$app" 2>&1 | quiet
+          done
           bench --site frontend migrate 2>&1 | quiet
         fi
         bench --site frontend set-config host_name "$$ERPNEXT_URL"
@@ -171,13 +199,15 @@ services:
         exec sleep infinity
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking
+      BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
+      PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
       ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
       ERPNEXT_DB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD}
       ERPNEXT_URL: ${APP_PROTOCOL}://${APP_DOMAIN}
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
       - ${APP_DATA_DIR}/apps/enable_banking:/home/frappe/frappe-bench/apps/enable_banking
+      - ${APP_DATA_DIR}/apps/billcraft-plugins:/home/frappe/billcraft-plugins
     depends_on:
       erpnext-permissions:
         condition: service_healthy
@@ -194,7 +224,7 @@ services:
     command:
       - sh
       - -c
-      - mkdir -p /mnt/apps/enable_banking && chown -R 1000:0 /mnt/sites /mnt/apps && touch /tmp/ready && exec tail -f /dev/null
+      - mkdir -p /mnt/apps/enable_banking /mnt/apps/billcraft-plugins && chown -R 1000:0 /mnt/sites /mnt/apps && touch /tmp/ready && exec tail -f /dev/null
     volumes:
       - ${APP_DATA_DIR}/sites:/mnt/sites
       - ${APP_DATA_DIR}/apps:/mnt/apps
