@@ -144,20 +144,21 @@ services:
         # The connectors are pure Python and the image already ships their dependencies, so they
         # are mounted instead of being built into a custom image. The BillCraft one is a folder
         # of a larger repository, so it is found through PYTHONPATH and not in apps.
-        connector() { git -c safe.directory='*' -C apps/enable_banking "$$@"; }
-        if [ "$$(connector rev-parse HEAD 2>/dev/null)" != "$$ENABLE_BANKING_COMMIT" ]; then
-          echo "Downloading the Enable Banking connector."
-          connector init -q
-          connector fetch -q --depth 1 https://github.com/david-loe/enable_banking "$$ENABLE_BANKING_COMMIT"
-          connector checkout -q -f FETCH_HEAD
-        fi
-        billcraft() { git -c safe.directory='*' -C /home/frappe/billcraft-plugins "$$@"; }
-        if [ "$$(billcraft rev-parse HEAD 2>/dev/null)" != "$$BILLCRAFT_PLUGINS_COMMIT" ]; then
-          echo "Downloading the BillCraft connector."
-          billcraft init -q
-          billcraft fetch -q --depth 1 https://github.com/EckPhi/billcraft-plugins "$$BILLCRAFT_PLUGINS_COMMIT"
-          billcraft checkout -q -f FETCH_HEAD
-        fi
+        # Each download starts with an empty folder, because an interrupted one can leave locks or
+        # damaged files behind. Git sets HEAD last, so a matching commit is complete.
+        download() {
+          local name=$$1 dir=$$2 url=$$3 commit=$$4
+          connector() { git -c safe.directory='*' -C "$$dir" "$$@"; }
+          if [ "$$(cat "$$dir/.git/HEAD" 2>/dev/null)" != "$$commit" ]; then
+            echo "Downloading the $$name connector."
+            find "$$dir" -mindepth 1 -delete
+            connector init -q
+            connector fetch -q --depth 1 "$$url" "$$commit"
+            connector checkout -q -f FETCH_HEAD
+          fi
+        }
+        download "Enable Banking" apps/enable_banking https://github.com/david-loe/enable_banking "$$ENABLE_BANKING_COMMIT"
+        download BillCraft ../billcraft-plugins https://github.com/EckPhi/billcraft-plugins "$$BILLCRAFT_PLUGINS_COMMIT"
         # The other services compare this with sites/.runtipi-ready before they start. It includes the
         # commits on disk, so that they also wait if sites was restored without apps.
         ready() {
