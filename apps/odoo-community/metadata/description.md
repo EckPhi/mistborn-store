@@ -33,7 +33,8 @@ open **Apps**, choose **Update Apps List**, and search for its name.
 - `account_statement_import_online_enable_banking`: bank feed through
   [Enable Banking](https://enablebanking.com), by Molnkontakt. It is written
   for Odoo 19 and adjusted for Odoo 20 by this package.
-- `account_statement_import_sheet_file`: CSV and Excel statement import by OCA
+- `account_statement_import_sheet_file`: CSV and TXT statement import by OCA.
+  Export Excel statements as CSV first.
 
 For the bank feed, register a **Production** application at Enable Banking with
 the redirect URL `https://<your Odoo domain>/enable_banking/callback`. You can
