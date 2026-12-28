@@ -2,7 +2,7 @@
 
 ERPNext is an open-source ERP built on the Frappe Framework. It covers accounting with bank reconciliation and cost centres, invoicing, purchasing, sales, stock, projects, assets and manufacturing.
 
-This package runs the official `frappe/erpnext` image with its own MariaDB and Redis, plus a connector for importing bank transactions.
+This package runs the official `frappe/erpnext` image with its own MariaDB and Redis, plus connectors for importing bank transactions and for receiving invoices from BillCraft.
 
 ## Requirements
 
@@ -28,6 +28,10 @@ The setup service also installs the community [Enable Banking connector](https:/
 
 Only booked transactions are imported. They arrive as unreconciled bank transactions and post nothing to the ledger. Access to a bank expires after a time set by the bank, and has to be renewed with **Reauthorize**.
 
+## Invoices from BillCraft
+
+The setup service also installs the [BillCraft connector](https://github.com/EckPhi/billcraft-plugins/tree/main/server/erpnext) from GitHub, at a fixed commit. It lets BillCraft create draft purchase invoices, and does nothing until you create an account for BillCraft. The connector's page describes the permissions that the account needs.
+
 ## Updates
 
 After an update to a new ERPNext version, the setup service migrates the database before the application starts. The page answers with 502 during that time.
@@ -39,7 +43,7 @@ Take a Runtipi backup before every update. Going back to an older version does n
 Everything is stored in the app-data directory:
 
 - `db`: the MariaDB database
-- `apps`: the Enable Banking connector, downloaded again if missing
+- `apps`: the Enable Banking and BillCraft connectors, downloaded again if missing
 - `sites`: site configuration and uploaded files, including the encryption key for stored credentials such as the bank connector's private key
 - `redis-queue`: queued background jobs
 

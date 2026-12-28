@@ -47,6 +47,14 @@ application ID and private key in the provider and set the bank country. Banks
 usually allow only a few automatic requests a day, and one request is made per
 statement, so choose monthly statements before importing a longer period.
 
+## Invoices from BillCraft
+
+The `odoo-addons` service also downloads `billcraft_connector`, which lets
+[BillCraft](https://github.com/EckPhi/billcraft) create draft vendor bills.
+Install it under **Apps** like the addons above. The
+[connector's page](https://github.com/EckPhi/billcraft-plugins/tree/main/server/odoo-community)
+describes the account that BillCraft needs.
+
 A copy of a module in `data/addons` takes precedence over the downloaded one.
 
 ## Moving from the official app
