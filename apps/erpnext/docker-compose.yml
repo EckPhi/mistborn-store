@@ -34,7 +34,7 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
       BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
@@ -58,7 +58,7 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
       BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
@@ -77,7 +77,7 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
       BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
@@ -96,7 +96,7 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
       BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
@@ -115,7 +115,7 @@ services:
     command:
       - bash
       - -c
-      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT") | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
+      - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
       BILLCRAFT_PLUGINS_COMMIT: 8e865dc2ffaff599ab7de0691d060807586e6e0c
@@ -158,7 +158,13 @@ services:
           billcraft fetch -q --depth 1 https://github.com/EckPhi/billcraft-plugins "$$BILLCRAFT_PLUGINS_COMMIT"
           billcraft checkout -q -f FETCH_HEAD
         fi
-        ready() { cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; }
+        # The other services compare this with sites/.runtipi-ready before they start. It includes the
+        # commits on disk, so that they also wait if sites was restored without apps.
+        ready() {
+          cat app-revisions.json
+          echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"
+          cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD
+        }
         [ -s sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json
         (ls -1 apps; echo billcraft_connector) > sites/apps.txt
         bench set-config -g db_host erpnext-db
