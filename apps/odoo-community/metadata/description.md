@@ -23,17 +23,21 @@ their Runtipi settings.
 
 ## Bank feeds and reconciliation
 
-Odoo Community imports no bank data and has no reconciliation screen. On its
-first start this package downloads community addons for both from GitHub (about
-280 MB of traffic, 6 MB kept in `data/store-addons`). Odoo answers once the
-download is done. Nothing changes in your database until you install an addon:
-open **Apps**, choose **Update Apps List**, and search for its name.
+The `odoo-addons` service downloads the optional bank feeds and reconciliation
+addons from GitHub in the background. Each new release downloads about 280 MB
+and keeps about 6 MB under `data/store-addons`. Odoo can start during the download
+and uses its previous cached release when available. When the `odoo-addons`
+service logs “Store addons are ready,” restart Odoo to load the prepared release.
+
+Enable developer mode in **Settings**. Open **Apps**, choose **Update Apps
+List**, clear the default **Apps** search filter, and search for the addon by
+its technical name. Install the addons you want to use.
 
 - `om_account_reconcile`: reconciliation screen by Odoo Mates
 - `account_statement_import_online_enable_banking`: bank feed through
   [Enable Banking](https://enablebanking.com), by Molnkontakt. It is written
   for Odoo 19 and adjusted for Odoo 20 by this package.
-- `account_statement_import_sheet_file`: CSV and Excel statement import by OCA
+- `account_statement_import_sheet_file`: TXT and CSV statement import by OCA
 
 For the bank feed, register a **Production** application at Enable Banking with
 the redirect URL `https://<your Odoo domain>/enable_banking/callback`. You can

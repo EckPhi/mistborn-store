@@ -46,15 +46,19 @@ services:
       retries: 12
   odoo:
     image: odoo:20.0-20261215
-    entrypoint:
+    entrypoint: &odoo-entrypoint
       - python3
       - -c
       - |
         import configparser
+        import hashlib
+        import json
         import os
         import shutil
         import sys
         import tarfile
+        import time
+        import traceback
         import urllib.request
         from pathlib import Path
         from passlib.hash import pbkdf2_sha512
@@ -92,18 +96,16 @@ services:
         def fetch(source, modules, target):
             owner, repo, commit = source.split("/")
             print(f"Downloading addons from {owner}/{repo}", flush=True)
-            part = target.with_name(target.name + ".part")
-            shutil.rmtree(part, ignore_errors=True)
             url = f"https://codeload.github.com/{owner}/{repo}/tar.gz/{commit}"
             with urllib.request.urlopen(url, timeout=60) as response, tarfile.open(fileobj=response, mode="r|gz") as archive:
                 for member in archive:
                     member.name = member.name.partition("/")[2]
                     if member.name.split("/")[0] in modules:
-                        archive.extract(member, part, filter="data")
+                        archive.extract(member, target, filter="data")
             for module in modules:
-                if not (part / module / "__manifest__.py").is_file():
+                if not (target / module / "__manifest__.py").is_file():
                     raise RuntimeError(f"{module} is missing in {source}")
-            module = part / "account_statement_import_online_enable_banking"
+            module = target / "account_statement_import_online_enable_banking"
             if module.is_dir():
                 for name, changes in ODOO_20_CHANGES.items():
                     text = (module / name).read_text()
@@ -112,18 +114,34 @@ services:
                             raise RuntimeError(f"{old} is missing in {name}")
                         text = text.replace(old, new)
                     (module / name).write_text(text)
-            part.rename(target)
 
-        store = Path("/mnt/store-addons")
-        store_paths = []
-        for source, modules in STORE_ADDONS.items():
-            target = store / source.replace("/", "_")
-            if not target.is_dir():
-                fetch(source, modules, target)
-            store_paths.append(target)
-        for path in store.iterdir():
-            if path not in store_paths:
-                shutil.rmtree(path, ignore_errors=True)
+        # Keep complete releases scoped to the Odoo major version. Only the
+        # staging service writes here, and Odoo keeps its chosen paths until restart.
+        store = Path("/mnt/store-addons/odoo-20")
+        recipe = json.dumps([STORE_ADDONS, ODOO_20_CHANGES], sort_keys=True)
+        release = store / ("release-" + hashlib.sha256(recipe.encode()).hexdigest())
+
+        if sys.argv[1:] == ["stage-addons"]:
+            store.mkdir(exist_ok=True)
+            staging = store / ".staging"
+            while not release.is_dir():
+                try:
+                    if staging.exists():
+                        shutil.rmtree(staging)
+                    staging.mkdir()
+                    for source, modules in STORE_ADDONS.items():
+                        fetch(source, modules, staging / source.replace("/", "_"))
+                    staging.rename(release)
+                except Exception:
+                    traceback.print_exc()
+                    print("Addon staging failed; retrying in 60 seconds.", flush=True)
+                    time.sleep(60)
+            print("Store addons are ready. Restart Odoo to load them if needed.", flush=True)
+            os.execlp("sleep", "sleep", "infinity")
+
+        if not release.is_dir():
+            release = max(store.glob("release-*"), key=lambda path: path.stat().st_mtime_ns, default=None)
+        store_paths = sorted(release.iterdir()) if release else []
 
         master_password = (
             os.getenv("ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE")
@@ -148,7 +166,8 @@ services:
         # Your own copy of a module in data/addons wins over the store's.
         addons = Path("/mnt/extra-addons")
         own_paths = [addons] if any(addons.glob("*/__manifest__.py")) else []
-        config["options"]["addons_path"] = ",".join(map(str, own_paths + store_paths))
+        if own_paths or store_paths:
+            config["options"]["addons_path"] = ",".join(map(str, own_paths + store_paths))
 
         config_path = "/tmp/runtipi-odoo.conf"
         os.umask(0o077)
@@ -165,7 +184,7 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data/odoo-web-data:/var/lib/odoo
       - ${APP_DATA_DIR}/data/addons:/mnt/extra-addons:ro
-      - ${APP_DATA_DIR}/data/store-addons:/mnt/store-addons
+      - ${APP_DATA_DIR}/data/store-addons:/mnt/store-addons:ro
     depends_on:
       odoodb:
         condition: service_healthy
@@ -174,3 +193,12 @@ services:
     x-runtipi:
       is_main: true
       internal_port: 8069
+  odoo-addons:
+    image: odoo:20.0-20261215
+    entrypoint: *odoo-entrypoint
+    command: [stage-addons]
+    volumes:
+      - ${APP_DATA_DIR}/data/store-addons:/mnt/store-addons
+    depends_on:
+      odoo-permissions:
+        condition: service_healthy
