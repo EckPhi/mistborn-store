@@ -26,7 +26,8 @@ their Runtipi settings.
 Odoo Community imports no bank data and has no reconciliation screen. On its
 first start this package downloads community addons for both from GitHub (about
 280 MB of traffic, 6 MB kept in `data/store-addons`). Odoo answers once the
-download is done. Nothing changes in your database until you install an addon:
+download is done. If GitHub cannot be reached, Odoo starts without the missing
+addons, or with their earlier version, and tries again at the next start. Nothing changes in your database until you install an addon:
 open **Apps**, choose **Update Apps List**, and search for its name.
 
 - `om_account_reconcile`: reconciliation screen by Odoo Mates
