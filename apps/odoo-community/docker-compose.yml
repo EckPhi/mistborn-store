@@ -92,6 +92,30 @@ services:
                 ('get_param("web.base.url")', 'get_str("web.base.url")'),
                 ("def _schedule_next_run(self):", "def _schedule_next_run(self, failed_since=None):"),
                 ("super()._schedule_next_run()", "super()._schedule_next_run(failed_since=failed_since)"),
+                # OCA now passes periods in UTC that start at midnight in the provider's timezone. The
+                # bank and the notes need the local dates, and OCA expects the lines in UTC again.
+                (
+                    "        return self._enable_banking_obtain_statement_data(date_since, date_until)",
+                    "        lines, values = self._enable_banking_obtain_statement_data(\n"
+                    "            self._utc_to_provider_tz(date_since), self._utc_to_provider_tz(date_until))\n"
+                    "        for line in lines:\n"
+                    "            line['date'] = self._provider_tz_to_utc(fields.Datetime.to_datetime(line['date']))\n"
+                    "        return lines, values",
+                ),
+                (
+                    "if date_until > fields.Datetime.now() >= date_since:",
+                    "if date_until > self._utc_to_provider_tz(fields.Datetime.now()) >= date_since:",
+                ),
+                (
+                    "_post_failure(exception, statement_date_since, statement_date_until, skipped",
+                    "_post_failure(exception, self._utc_to_provider_tz(statement_date_since), "
+                    "self._utc_to_provider_tz(statement_date_until), skipped",
+                ),
+                (
+                    "_report_new_lines(new_lines, reconciled, statement_date_since, statement_date_until)",
+                    "_report_new_lines(new_lines, reconciled, self._utc_to_provider_tz(statement_date_since), "
+                    "self._utc_to_provider_tz(statement_date_until))",
+                ),
             ],
         }
 
