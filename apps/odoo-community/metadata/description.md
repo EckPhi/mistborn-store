@@ -21,6 +21,36 @@ adding it. Back up the app settings with the data. The two PostgreSQL passwords
 are used at first initialization. Rotate them in PostgreSQL before changing
 their Runtipi settings.
 
+## Bank feeds and reconciliation
+
+The `odoo-addons` service downloads the optional bank feeds and reconciliation
+addons from GitHub in the background. Each new release downloads about 280 MB
+and keeps about 6 MB under `data/store-addons`. Odoo can start during the download
+and uses its previous cached release when available. When the `odoo-addons`
+service logs “Store addons are ready,” restart Odoo to load the prepared release.
+
+Enable developer mode in **Settings**. Open **Apps**, choose **Update Apps
+List**, clear the default **Apps** search filter, and search for the addon by
+its technical name. Install the addons you want to use.
+
+- `om_account_reconcile`: reconciliation screen by Odoo Mates
+- `account_statement_import_online_enable_banking`: bank feed through
+  [Enable Banking](https://enablebanking.com), by Molnkontakt. It is written
+  for Odoo 19 and adjusted for Odoo 20 by this package.
+- `account_statement_import_sheet_file`: TXT and CSV statement import by OCA
+
+For the bank feed, register a **Production** application at Enable Banking with
+the redirect URL `https://<your Odoo domain>/enable_banking/callback`. You can
+restrict it to your own accounts, which needs no contract. In Odoo, set the
+bank account and the online source on the bank journal, then enter the
+application ID and private key in the provider and set the bank country. Banks
+usually allow only a few automatic requests a day, and one request is made per
+statement, so choose monthly statements before importing a longer period.
+
+A copy of a module in `data/addons` takes precedence over the downloaded one.
+
+## Moving from the official app
+
 If you're moving from the official Runtipi Odoo app, install this package
 alongside it and migrate the database and attachments before switching traffic.
 See the [migration guide and editable scripts](https://github.com/EckPhi/mistborn-store/tree/main/apps/odoo-community/migrations).
