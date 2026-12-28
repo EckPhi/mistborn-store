@@ -51,6 +51,7 @@ services:
       - -c
       - |
         import configparser
+        import hashlib
         import os
         import shutil
         import sys
@@ -83,8 +84,8 @@ services:
         }
         # The Enable Banking module is written for Odoo 19. These are the changes Odoo 20 needs.
         ODOO_20_CHANGES = {
-            "__manifest__.py": [('"version": "19.0.', '"version": "20.0.')],
-            "models/online_bank_statement_provider.py": [
+            "account_statement_import_online_enable_banking/__manifest__.py": [('"version": "19.0.', '"version": "20.0.')],
+            "account_statement_import_online_enable_banking/models/online_bank_statement_provider.py": [
                 ("sanitized_acc_number", "sanitized_account_number"),
                 ('get_param("web.base.url")', 'get_str("web.base.url")'),
                 ("def _schedule_next_run(self):", "def _schedule_next_run(self, failed_since=None):"),
@@ -92,7 +93,7 @@ services:
             ],
         }
 
-        def fetch(source, modules, target):
+        def fetch(source, modules, changes, target):
             owner, repo, commit = source.split("/")
             print(f"Downloading addons from {owner}/{repo}", flush=True)
             part = target.with_name(target.name + ".part")
@@ -110,23 +111,25 @@ services:
             for module in modules:
                 if not (part / Path(module).name / "__manifest__.py").is_file():
                     raise RuntimeError(f"{module} is missing in {source}")
-            module = part / "account_statement_import_online_enable_banking"
-            if module.is_dir():
-                for name, changes in ODOO_20_CHANGES.items():
-                    text = (module / name).read_text()
-                    for old, new in changes:
-                        if old not in text:
-                            raise RuntimeError(f"{old} is missing in {name}")
-                        text = text.replace(old, new)
-                    (module / name).write_text(text)
+            for name, replacements in changes.items():
+                text = (part / name).read_text()
+                for old, new in replacements:
+                    if old not in text:
+                        raise RuntimeError(f"{old} is missing in {name}")
+                    text = text.replace(old, new)
+                (part / name).write_text(text)
             part.rename(target)
 
         store = Path("/mnt/store-addons")
         store_paths = []
         for source, modules in STORE_ADDONS.items():
-            target = store / source.replace("/", "_")
+            names = [Path(module).name for module in modules]
+            changes = {name: c for name, c in ODOO_20_CHANGES.items() if name.partition("/")[0] in names}
+            # The name changes with the modules and changes too, so that existing installations get them.
+            digest = hashlib.sha256(repr((modules, changes)).encode()).hexdigest()[:12]
+            target = store / f"{source.replace('/', '_')}_{digest}"
             if not target.is_dir():
-                fetch(source, modules, target)
+                fetch(source, modules, changes, target)
             store_paths.append(target)
         for path in store.iterdir():
             if path not in store_paths:
