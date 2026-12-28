@@ -262,6 +262,8 @@ MariaDB and Redis with healthchecks the main service can gate on:
 
 ERPNext's Enable Banking connector is third-party code that handles bank data. It is pinned to a commit as `ENABLE_BANKING_COMMIT` in every service that loads it, and Renovate does not bump it. To update it, read the upstream diff, change all occurrences together, and increment `tipi_version`; the setup service then downloads and migrates it.
 
+The `odoo-addons` service stages Odoo Community addons from the commits in `STORE_ADDONS` in `apps/odoo-community/docker-compose.yml`. `ODOO_20_CHANGES` ports the Enable Banking module to Odoo 20 and fails loudly when a replaced text is missing. Drop it once upstream supports Odoo 20. The pins, module lists, and patches identify a cached release. Restart Odoo once staging is ready to load the new code. Run module upgrades in Odoo when an installed module requires a database update.
+
 `MYSQL_RANDOM_ROOT_PASSWORD: yes` plus a `random` form field for `MYSQL_PASSWORD`. The DB user is created on first boot only — say so in the field hint, because changing the password later just locks the app out.
 
 ### URL settings
