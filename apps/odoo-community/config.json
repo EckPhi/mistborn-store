@@ -7,7 +7,7 @@
   "port": 8169,
   "categories": ["finance", "utilities"],
   "description": "Odoo Community with PostgreSQL 16, persistent attachments and custom addons, community addons for bank feeds and reconciliation, and scripts for migrating an existing installation.",
-  "tipi_version": 6,
+  "tipi_version": 7,
   "version": "20.0-20261223",
   "source": "https://github.com/odoo/odoo",
   "website": "https://www.odoo.com/",
@@ -52,5 +52,5 @@
       "hint": "Saved when PostgreSQL is initialized. Keep this value with your backups."
     }
   ],
-  "updated_at": 1798494396530
+  "updated_at": 1798580517949
 }
