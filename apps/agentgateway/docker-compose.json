@@ -89,7 +89,7 @@
     },
     {
       "name": "mcp-tailscale",
-      "image": "hexsleeves/tailscale-mcp-server:1.4.0",
+      "image": "hexsleeves/tailscale-mcp-server:2.2.0",
       "networkMode": "service:agentgateway",
       "entrypoint": [
         "/bin/sh",
