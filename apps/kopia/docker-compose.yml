@@ -2,7 +2,7 @@ x-runtipi:
   schema_version: 2
 services:
   kopia:
-    image: kopia/kopia:20261229.0.210846
+    image: kopia/kopia:20261230.0.1529
     hostname: coder-workspace-backup
     command:
       - server
