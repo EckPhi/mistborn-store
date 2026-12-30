@@ -7,7 +7,7 @@ x-runtipi:
 
 services:
   erpnext:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     x-runtipi:
       is_main: true
       internal_port: 8080
@@ -29,7 +29,7 @@ services:
         condition: service_started
 
   erpnext-backend:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
@@ -53,7 +53,7 @@ services:
         condition: service_healthy
 
   erpnext-websocket:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
@@ -72,7 +72,7 @@ services:
         condition: service_healthy
 
   erpnext-queue-short:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
@@ -91,7 +91,7 @@ services:
         condition: service_healthy
 
   erpnext-queue-long:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
@@ -110,7 +110,7 @@ services:
         condition: service_healthy
 
   erpnext-scheduler:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
@@ -132,7 +132,7 @@ services:
   # .installing marker makes an interrupted first install start over; it is never
   # present once a site has been created, so --force cannot hit a finished site.
   erpnext-setup:
-    image: frappe/erpnext:v16.64.1
+    image: frappe/erpnext:v16.64.2
     init: true
     command:
       - bash
