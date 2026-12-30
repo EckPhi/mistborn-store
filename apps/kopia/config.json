@@ -10,8 +10,8 @@
     "development"
   ],
   "description": "Kopia web UI for encrypted, deduplicated backups of Coder workspace home and source data to remote storage, including rclone remotes.",
-  "tipi_version": 5,
-  "version": "20261229.0.164804",
+  "tipi_version": 6,
+  "version": "20261229.0.210846",
   "source": "https://github.com/kopia/kopia",
   "website": "https://kopia.io",
   "exposable": true,
@@ -40,5 +40,5 @@
     }
   ],
   "created_at": 1791539936946,
-  "updated_at": 1798570373713
+  "updated_at": 1798591353238
 }
