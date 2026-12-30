@@ -50,7 +50,7 @@ statement, so choose monthly statements before importing a longer period.
 ## Invoices from BillCraft
 
 The `odoo-addons` service also downloads `billcraft_connector`, which lets
-[BillCraft](https://github.com/EckPhi/billcraft) create draft vendor bills.
+[BillCraft](https://github.com/EckPhi/billcraft) create draft vendor bills and credit notes.
 Install it under **Apps** like the addons above. The
 [connector's page](https://github.com/EckPhi/billcraft-plugins/tree/main/server/odoo-community)
 describes the account that BillCraft needs.

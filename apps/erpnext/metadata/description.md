@@ -30,7 +30,7 @@ Only booked transactions are imported. They arrive as unreconciled bank transact
 
 ## Invoices from BillCraft
 
-The setup service also installs the [BillCraft connector](https://github.com/EckPhi/billcraft-plugins/tree/main/server/erpnext) from GitHub, at a fixed commit. It lets BillCraft create draft purchase invoices, and does nothing until you create an account for BillCraft. The connector's page describes the permissions that the account needs.
+The setup service also installs the [BillCraft connector](https://github.com/EckPhi/billcraft-plugins/tree/main/server/erpnext) from GitHub, at a fixed commit. It lets BillCraft create draft purchase invoices and credit notes, and does nothing until you create an account for BillCraft. The connector's page describes the permissions that the account needs.
 
 ## Updates
 

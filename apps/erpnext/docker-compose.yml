@@ -37,7 +37,7 @@ services:
       - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec start.sh
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
       GUNICORN_WORKERS: "2"
       GUNICORN_THREADS: "4"
@@ -61,7 +61,7 @@ services:
       - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec node apps/frappe/socketio.js
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
@@ -80,7 +80,7 @@ services:
       - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue short,default
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
@@ -99,7 +99,7 @@ services:
       - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench worker --queue long,default,short
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
@@ -118,7 +118,7 @@ services:
       - until (cat app-revisions.json; echo "$$ENABLE_BANKING_COMMIT $$BILLCRAFT_PLUGINS_COMMIT"; cat apps/enable_banking/.git/HEAD ../billcraft-plugins/.git/HEAD) 2>/dev/null | cmp -s - sites/.runtipi-ready; do sleep 3; done; exec bench schedule
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
     volumes:
       - ${APP_DATA_DIR}/sites:/home/frappe/frappe-bench/sites
@@ -199,7 +199,7 @@ services:
         exec sleep infinity
     environment:
       ENABLE_BANKING_COMMIT: 3202ab039d13f87535fbaf51ba4b39a6e0bff324
-      BILLCRAFT_PLUGINS_COMMIT: aa5b754e8d1a9b898c51bc2c1143a0f30ecc8d5e
+      BILLCRAFT_PLUGINS_COMMIT: 930eb833b61422e276bec6dc82bc5fdba1805f24
       PYTHONPATH: /home/frappe/frappe-bench/apps/enable_banking:/home/frappe/billcraft-plugins/server/erpnext
       ERPNEXT_ADMIN_PASSWORD: ${ERPNEXT_ADMIN_PASSWORD}
       ERPNEXT_DB_ROOT_PASSWORD: ${ERPNEXT_DB_ROOT_PASSWORD}
