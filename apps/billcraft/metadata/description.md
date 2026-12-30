@@ -14,11 +14,15 @@ The image includes Chromium for website integrations, a live browser for interac
 
 An optional **Upload API token** enables bearer-token authentication for automated PDF uploads. Leave it empty if you do not need token-based uploads. OCR defaults to German and English (`deu+eng`); `eng` selects English only. These languages are included in the image.
 
+## Mistral OCR
+
+To use Mistral OCR for payment slips and invoice details, enter a **Mistral API key** in the Runtipi app settings and restart the app. Then, in BillCraft, open **Organization → Payment slip recognition**, select Mistral, keep `BC_MISTRAL_API_KEY` as the credential environment variable, and enable it. Documents are then sent to Mistral for processing, and usage is billed to your Mistral account. Leave the key empty if you do not use Mistral.
+
 ## Storage and backups
 
 Invoices, the SQLite database, settings, plugins, and browser sessions persist under `${APP_DATA_DIR}/data`, mounted at `/data`. The permissions helper prepares this directory for BillCraft's UID/GID 1000 on every start. No external database is required.
 
-Use a folder under `/data` for folder exports so exported copies also persist. Back up the entire data directory with BillCraft stopped, together with the Runtipi app configuration containing the web password and optional upload token. Treat backups as sensitive: they may contain supplier credentials, browser sessions, and invoices.
+Use a folder under `/data` for folder exports so exported copies also persist. Back up the entire data directory with BillCraft stopped, together with the Runtipi app configuration containing the web password, optional upload token, and optional Mistral API key. Treat backups as sensitive: they may contain supplier credentials, browser sessions, and invoices.
 
 **Settings → Backup & Restore** also provides ZIP backups. The default ZIP excludes saved credentials; credential-inclusive ZIPs are not encrypted. Browser sessions, exported copies, and environment variables are outside these ZIP backups.
 

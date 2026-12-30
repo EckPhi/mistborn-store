@@ -10,7 +10,7 @@
     "automation"
   ],
   "description": "BillCraft collects invoices from websites and email inboxes, accepts uploaded PDFs, and organizes invoices separately for each organization. Export documents to a folder, webhook, Paperless-ngx, sevdesk, Lexware Office, or email. Chromium, a live browser for interactive sign-in, and PDF/OCR tools are included.",
-  "tipi_version": 17,
+  "tipi_version": 18,
   "version": "2.11.0",
   "source": "https://github.com/EckPhi/billcraft",
   "website": "https://eckphi.github.io/billcraft/",
@@ -19,7 +19,7 @@
     "amd64"
   ],
   "created_at": 1796342400000,
-  "updated_at": 1798635975683,
+  "updated_at": 1798636820501,
   "dynamic_config": true,
   "form_fields": [
     {
@@ -43,6 +43,13 @@
       "required": false,
       "default": "deu+eng",
       "hint": "Included Tesseract languages: deu (German) and eng (English). Use deu+eng or eng; the first language leads."
+    },
+    {
+      "type": "password",
+      "label": "Mistral API key",
+      "env_variable": "BILLCRAFT_MISTRAL_API_KEY",
+      "required": false,
+      "hint": "Optional key for Mistral OCR, available in BillCraft as BC_MISTRAL_API_KEY. Mistral OCR stays off until you enable it for an organization in BillCraft."
     }
   ]
 }

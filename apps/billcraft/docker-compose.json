@@ -53,6 +53,10 @@
           "value": "${BILLCRAFT_OCR_LANGUAGES}"
         },
         {
+          "key": "BC_MISTRAL_API_KEY",
+          "value": "${BILLCRAFT_MISTRAL_API_KEY}"
+        },
+        {
           "key": "TZ",
           "value": "${TZ}"
         }
