@@ -10,7 +10,7 @@
     "ai"
   ],
   "description": "Rex server for coding agents, reached over Tailscale from the Rex apps and CLI. Give each project its own Linux account, sessions and files, or share one account. Includes Codex and Claude Code.",
-  "tipi_version": 1,
+  "tipi_version": 2,
   "version": "1.0.1",
   "source": "https://www.superlogical.com/rex/docs/linux/login-server",
   "website": "https://www.superlogical.com/rex",
@@ -67,7 +67,10 @@
       "label": "Tailscale auth key",
       "env_variable": "REX_TS_AUTHKEY",
       "required": true,
-      "hint": "Used once, on first start. Create it in the Tailscale admin console under Settings, Keys."
+      "hint": "In the Tailscale admin console, open Settings, Keys and choose Generate auth key. An API access token won't work. Used once, on first start.",
+      "placeholder": "tskey-auth-...",
+      "regex": "^tskey-auth-\\S+$",
+      "pattern_error": "Enter an auth key, which starts with tskey-auth-. API access tokens (tskey-api-) can't add a device."
     },
     {
       "type": "text",
@@ -81,5 +84,5 @@
     }
   ],
   "created_at": 1798681177782,
-  "updated_at": 1798681177782
+  "updated_at": 1798682975570
 }

@@ -16,7 +16,7 @@ Shared mode uses the login server with a single account, not Rex's separate shar
 ## Before you install
 
 - You need a [Tailscale](https://tailscale.com) network with MagicDNS and [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) turned on. Without HTTPS certificates the app starts, but Rex can't connect.
-- Create an auth key in the Tailscale admin console under **Settings → Keys**. It is used once, on first start.
+- In the Tailscale admin console, open **Settings → Keys** and choose **Generate auth key**. It starts with `tskey-auth-` and is used once, on first start. An API access token (`tskey-api-`) can't add a device, so the app won't start with one.
 
 There is no web page and no open port. Rex is only reachable over Tailscale.
 

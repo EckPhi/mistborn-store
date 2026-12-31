@@ -51,6 +51,13 @@ test("startup accepts project lists and rejects unsafe or reserved names", () =>
   }
 });
 
+test("the settings accept a Tailscale auth key but not an API access token", () => {
+  const field = config.form_fields.find((entry: { env_variable: string }) => entry.env_variable === "REX_TS_AUTHKEY");
+  const pattern = new RegExp(field.regex);
+  expect(pattern.test("tskey-auth-kExample-Secret")).toBe(true);
+  for (const key of ["tskey-api-kExample-Secret", "tskey-client-kExample-Secret", " tskey-auth-k", ""]) expect(pattern.test(key)).toBe(false);
+});
+
 test("project groups are named by ID, so they can't clash with Debian's own groups", () => {
   expect(script).toContain('groupadd -g "$id" "rex$id"');
 });
