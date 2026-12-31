@@ -6,7 +6,7 @@ The image includes Chromium for website integrations, a live browser for interac
 
 ## First start
 
-1. Optionally set a strong **Web password** in the installation form.
+1. Set a strong **Web password** in the installation form. BillCraft starts without one, but then refuses to save API keys for text recognition providers.
 2. Open BillCraft through Runtipi or at `http://<server-ip>:8300` and sign in if a password is configured. Enable HTTPS in Runtipi before exposing it to the internet.
 3. Under **Settings → Plugins**, choose **Official** to install website plugins, or configure email collection.
 4. Add an integration using **+** in the sidebar. Use **Start** and the live browser in **Collect** to sign in, then choose **I'm signed in**. Browser interaction uses the same password-protected web address; no separate VNC port is published.
@@ -18,9 +18,15 @@ An optional **Upload API token** enables bearer-token authentication for automat
 
 Invoices, the SQLite database, settings, plugins, and browser sessions persist under `${APP_DATA_DIR}/data`, mounted at `/data`. The permissions helper prepares this directory for BillCraft's UID/GID 1000 on every start. No external database is required.
 
-Use a folder under `/data` for folder exports so exported copies also persist. Back up the entire data directory with BillCraft stopped, together with the Runtipi app configuration containing the web password and optional upload token. Treat backups as sensitive: they may contain supplier credentials, browser sessions, and invoices.
+Use a folder under `/data` for folder exports so exported copies also persist. Back up the entire data directory with BillCraft stopped, together with the Runtipi app configuration containing the web password, credential encryption key, and optional upload token. Treat backups as sensitive: they may contain supplier credentials, browser sessions, and invoices.
 
 **Settings → Backup & Restore** also provides ZIP backups. The default ZIP excludes saved credentials; credential-inclusive ZIPs are not encrypted. Browser sessions, exported copies, and environment variables are outside these ZIP backups.
+
+## Saved credentials and API keys
+
+BillCraft encrypts the credentials it saves with the **Credential encryption key**, which Runtipi generates once. The first start with a key encrypts credentials saved by earlier versions of this app; this cannot be undone. Keep a copy of the key in a safe place, separate from backups of the data directory. If the key is lost or changed, BillCraft still starts, but credentials must be entered again.
+
+If BillCraft says **To manage keys here, protect the server with BC_PASSWORD or BC_PASSWORD_FILE first**, set the **Web password** in the app settings in Runtipi and restart the app. `BC_PASSWORD` is that field, and `BC_PASSWORD_FILE` is the password file described below.
 
 ## Passwords containing dollar signs
 
