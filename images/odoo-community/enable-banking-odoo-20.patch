@@ -1,0 +1,99 @@
+--- a/account_statement_import_online_enable_banking/__manifest__.py
++++ b/account_statement_import_online_enable_banking/__manifest__.py
+@@ -1,6 +1,6 @@
+ {
+     "name": "Online Bank Statements: Enable Banking",
+-    "version": "19.0.1.8.0",
++    "version": "20.0.1.8.0",
+     "category": "Accounting",
+     "summary": "Pull bank transactions through Enable Banking (PSD2 account information) into the OCA online statement framework",
+     "depends": ["account_statement_import_online", "mail"],
+--- a/account_statement_import_online_enable_banking/models/online_bank_statement_provider.py
++++ b/account_statement_import_online_enable_banking/models/online_bank_statement_provider.py
+@@ -243,7 +243,7 @@
+         self.ensure_one()
+         if not self.eb_aspsp_name:
+             raise UserError(self.env._("Enable Banking: set the bank name first."))
+-        base_url = self.env["ir.config_parameter"].sudo().get_param("web.base.url")
++        base_url = self.env["ir.config_parameter"].sudo().get_str("web.base.url")
+         redirect_url = url_join(base_url, "/enable_banking/callback")
+         state = secrets.token_urlsafe(24)
+         valid_until = datetime.now(UTC) + timedelta(days=self._enable_banking_consent_days())
+@@ -281,7 +281,7 @@
+         self.ensure_one()
+         session = self._eb_request("POST", "/sessions", body={"code": code})
+         accounts = session.get("accounts") or []
+-        own_iban = self.journal_id.bank_account_id.sanitized_acc_number or ""
++        own_iban = self.journal_id.bank_account_id.sanitized_account_number or ""
+         chosen = None
+         if own_iban:
+             for acc in accounts:
+@@ -343,7 +343,7 @@
+         ]).filtered(lambda p: p.certificate_private_key == self.certificate_private_key)
+         connected = []
+         for sibling in siblings:
+-            own = sibling.journal_id.bank_account_id.sanitized_acc_number or ""
++            own = sibling.journal_id.bank_account_id.sanitized_account_number or ""
+             currency = (sibling.journal_id.currency_id or sibling.journal_id.company_id.currency_id).name
+             match = next((a for a in accounts if own and self._enable_banking_same_account((a.get("account_id") or {}).get("iban"), own)), None)
+             if not match or (match.get("currency") and currency and match["currency"] != currency):
+@@ -453,7 +453,11 @@
+         self.ensure_one()
+         if self.service != "enable_banking":
+             return super()._obtain_statement_data(date_since, date_until)
+-        return self._enable_banking_obtain_statement_data(date_since, date_until)
++        lines, values = self._enable_banking_obtain_statement_data(
++            self._utc_to_provider_tz(date_since), self._utc_to_provider_tz(date_until))
++        for line in lines:
++            line['date'] = self._provider_tz_to_utc(fields.Datetime.to_datetime(line['date']))
++        return lines, values
+ 
+     def _enable_banking_request_transactions(self, date_since, date_until):
+         """All booked transactions in [date_since, date_until), following pagination."""
+@@ -504,7 +508,7 @@
+             if not self.env.context.get("scheduled"):  # a scheduled failure is noted by _log_provider_exception
+                 self._enable_banking_post_failure(err, date_since, date_until)
+             raise
+-        own_iban = self.journal_id.bank_account_id.sanitized_acc_number or ""
++        own_iban = self.journal_id.bank_account_id.sanitized_account_number or ""
+         lines = []
+         seen = {}
+         for sequence, tr in enumerate(transactions, start=1):
+@@ -529,7 +533,7 @@
+         # Balances are "now"; they only describe the period end when the period covers today.
+         # PSD2 allows 4 unattended calls per day and account per service, so a failed
+         # balance call (typically 429 after manual pulls) must not lose the transactions.
+-        if date_until > fields.Datetime.now() >= date_since:
++        if date_until > self._utc_to_provider_tz(fields.Datetime.now()) >= date_since:
+             try:
+                 booked, available = self._enable_banking_pick_balances(self._enable_banking_request_balances())
+                 if booked is not None:
+@@ -615,16 +619,16 @@
+         # retried: start again at the failed period; skipped: continue right after it, so the later
+         # periods of the window (never tried, the OCA loop stops at the first failure) are not lost
+         self.sudo().write({"eb_resume_from": statement_date_since if retry else statement_date_until})
+-        self._enable_banking_post_failure(exception, statement_date_since, statement_date_until, skipped=not retry)
++        self._enable_banking_post_failure(exception, self._utc_to_provider_tz(statement_date_since), self._utc_to_provider_tz(statement_date_until), skipped=not retry)
+         if self._enable_banking_session_ended(exception):
+             self._enable_banking_mark_session_ended(exception)
+ 
+-    def _schedule_next_run(self):
++    def _schedule_next_run(self, failed_since=None):
+         """After a failed scheduled pull, start the next one at eb_resume_from (the failed period, or
+         the one after a skipped period); the OCA base would jump to the end of the window."""
+         self.ensure_one()
+         resume_from = self.eb_resume_from if self.service == "enable_banking" else False
+-        res = super()._schedule_next_run()
++        res = super()._schedule_next_run(failed_since=failed_since)
+         if resume_from:
+             self.last_successful_run = resume_from
+         return res
+@@ -806,7 +810,7 @@
+         new_lines = Line.search([("journal_id", "=", self.journal_id.id), ("id", ">", last_id)])
+         if new_lines:
+             reconciled = self._enable_banking_reconcile_swish(new_lines.with_env(self.env))
+-            self._enable_banking_report_new_lines(new_lines, reconciled, statement_date_since, statement_date_until)
++            self._enable_banking_report_new_lines(new_lines, reconciled, self._utc_to_provider_tz(statement_date_since), self._utc_to_provider_tz(statement_date_until))
+         return statement
+ 
+     def _enable_banking_reconcile_swish(self, lines):

@@ -1,0 +1,148 @@
+name: ERP images
+
+# Builds the images of the ERPNext and Odoo Community apps, installs each app with its current
+# image, updates it to the new one, and publishes the image if that works. The tag comes from the
+# content of images/<app>, so a pull request can publish its image before it is merged.
+#
+# The schedule takes over new versions of the BillCraft connector and pushes them to main.
+# Renovate opens pull requests for new ERPNext and Odoo versions.
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - images/**
+      - apps/erpnext/docker-compose.yml
+      - apps/odoo-community/docker-compose.yml
+      - scripts/erp-images.ts
+      - tests/images/**
+      - .github/workflows/erp-images.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+  schedule:
+    - cron: "27 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erp-images-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    # A fork cannot publish images.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: erpnext
+            connector: server/erpnext
+          - app: odoo-community
+            connector: server/odoo-community/billcraft_connector
+    env:
+      APP: ${{ matrix.app }}
+      GH_TOKEN: ${{ github.token }}
+      UPDATE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - name: Look for a new BillCraft connector
+        if: env.UPDATE == 'true'
+        env:
+          CONNECTOR: ${{ matrix.connector }}
+        run: |
+          commit=$(gh api -X GET repos/EckPhi/billcraft-plugins/commits -f path="$CONNECTOR" -f per_page=1 --jq '.[0].sha')
+          pinned=$(sed -n 's/^ARG BILLCRAFT_COMMIT=//p' "images/$APP/Dockerfile")
+          # A pin can also be a later commit that did not change the connector.
+          if [ "$(gh api "repos/EckPhi/billcraft-plugins/compare/$pinned...$commit" --jq .status)" = ahead ]; then
+            bun scripts/erp-images.ts connector "$APP" "$commit"
+          fi
+
+      - name: Check whether the image is published
+        id: image
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref=$(bun scripts/erp-images.ts ref "$APP")
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$ref" > /dev/null 2>&1; then
+            echo "$ref is published already."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Make room and keep images for several platforms
+        if: steps.image.outputs.build == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo mkdir -p /etc/docker
+          [ -s /etc/docker/daemon.json ] || echo '{}' | sudo tee /etc/docker/daemon.json
+          jq '.features."containerd-snapshotter" = true' /etc/docker/daemon.json > "$RUNNER_TEMP/daemon.json"
+          sudo cp "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl restart docker
+
+      - name: Build and test the image
+        if: steps.image.outputs.build == 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          docker build --platform linux/amd64 -t "image-test:$APP" "images/$APP"
+          old=$(git show "origin/main:apps/$APP/docker-compose.yml" | grep -oE "ghcr\.io/eckphi/$APP:\S+" | head -1 || true)
+          if [ -n "$old" ] && ! docker manifest inspect "$old" > /dev/null 2>&1; then old=; fi
+          tests/images/test.sh "$APP" "image-test:$APP" ${old:+"$old"}
+
+      - name: Publish the image
+        if: steps.image.outputs.build == 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          docker build --platform linux/amd64,linux/arm64 -t "$REF" "images/$APP"
+          docker push "$REF"
+
+      - name: Publish the update
+        if: env.UPDATE == 'true'
+        run: |
+          if git diff --quiet; then exit 0; fi
+          bun run lint:ci
+          bun test ./__tests__/apps.test.ts ./__tests__/compose.test.ts ./__tests__/erp-images.test.ts
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "apps/$APP" "images/$APP"
+          git commit -m "chore($APP): update the BillCraft connector"
+          # The other app and other workflows can push at the same time.
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  # Renovate's ERPNext updates merge themselves, but only once the image exists.
+  merge:
+    needs: image
+    if: >-
+      github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
+      && contains(github.event.pull_request.labels.*.name, 'automerge-image')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint:ci
+      - run: bun test ./__tests__/apps.test.ts ./__tests__/compose.test.ts ./__tests__/erp-images.test.ts
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD"

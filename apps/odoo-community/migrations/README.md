@@ -110,9 +110,8 @@ fresh staging instance if the target contains data you need to keep.
 
 4. Verify the upgraded staging copy before changing production. Repeat the
    tested process from a fresh backup during the cutover. When publishing a
-   store update, change both Odoo image references in `docker-compose.yml`
-   and run the store's `scripts/update-config.ts` helper to sync the app
-   version and bump `tipi_version`. PostgreSQL major upgrades also require
+   store update, change the base image in `images/odoo-community/Dockerfile`
+   and run `bun scripts/erp-images.ts update odoo-community` to update the app. PostgreSQL major upgrades also require
    a separate data directory and migration.
 
 ## Rehearse a major upgrade with OpenUpgrade
@@ -153,5 +152,4 @@ result includes the migrated dump and attachments in the format expected by
 your workflows there. An incomplete output directory may contain
 `openupgrade.log` for diagnosis. Use a fresh output directory for a retry.
 
-Runtipi continues to run the standard Odoo image during normal starts
-and updates. Run OpenUpgrade explicitly when rehearsing a major upgrade.
+Normal starts and updates only upgrade the store's own addons. Run OpenUpgrade explicitly when rehearsing a major upgrade.

@@ -260,15 +260,18 @@ MariaDB and Redis with healthchecks the main service can gate on:
 
 `healthcheck.sh` logs in with `.my-healthcheck.cnf` from the data directory. Runtipi makes app data world-writable after an install, MariaDB then ignores that file, and `--innodb_initialized` fails from there on. Where the root password is known, ping with it instead (see `apps/erpnext/docker-compose.yml`).
 
-ERPNext's Enable Banking connector is third-party code that handles bank data. It is pinned to a commit as `ENABLE_BANKING_COMMIT` in every service that loads it, and Renovate does not bump it. To update it, read the upstream diff, change all occurrences together, and increment `tipi_version`; the setup service then downloads and migrates it.
+The `erpnext` and `odoo-community` apps run images that this repository builds from `images/<app>`: the official image plus connectors and addons at fixed commits. The image tag ends with a hash of that folder. After any change there, run `bun scripts/erp-images.ts update <app>`, which updates the app's Compose file and `config.json`; a test fails otherwise. The `ERP images` workflow installs the app, updates it to the new image, and publishes the image from the pull request, so it exists before the merge. Test locally with `docker build -t image-test images/<app>` and `tests/images/test.sh <app> image-test`.
 
-The BillCraft connector is pinned the same way as `BILLCRAFT_PLUGINS_COMMIT`.
+- The BillCraft connector follows `main` of EckPhi/billcraft-plugins: the workflow's schedule takes over changes, tests them and pushes to `main`. Start the workflow by hand to get one at once.
+- Renovate opens pull requests for new base images. The workflow merges ERPNext's minor and patch updates itself; Odoo's wait for a review.
+- The bank connectors are third-party code that handles bank data. Nothing updates them automatically. To update one, read the upstream diff before changing its commit.
+- `enable-banking-odoo-20.patch` ports the Enable Banking module to Odoo 20, and the build fails if it no longer applies. Drop it once upstream supports Odoo 20.
+- Odoo's `start.py` upgrades installed addons of the image whose version is newer than in the database. An addon change without a new version in its manifest does not reach existing databases.
+- Third-party addons in the images need a license that allows redistribution. Keep their license files in the image.
 
 `billcraft` follows BillCraft's releases and `billcraft-dev` its newest test build from `main`. The `Update BillCraft` workflow changes both and pushes to `main`; Renovate skips the image. BillCraft's CI starts the workflow with the secret `MISTBORN_STORE_TOKEN` in EckPhi/billcraft, a fine-grained token for this repository with read and write access to Actions. Without it, the hourly schedule finds the builds. When you change one app's Compose file or `form_fields`, check whether the other needs the same change.
 
 The Rex app downloads a pinned Rex release, and Renovate does not update the app. To update it, read `https://blob.superlogical.com/api/releases/rex/stable`, then change `REX_COMMIT` and both SHA-256 values in `apps/rex/docker-compose.yml` together with `version` in `config.json`. Refresh the Codex, Claude Code and Node pins at the same time.
-
-The `odoo-addons` service stages Odoo Community addons from the commits in `STORE_ADDONS` in `apps/odoo-community/docker-compose.yml`. `ODOO_20_CHANGES` ports the Enable Banking module to Odoo 20 and fails loudly when a replaced text is missing. Drop it once upstream supports Odoo 20. The pins, module lists, and patches identify a cached release. Restart Odoo once staging is ready to load the new code. Run module upgrades in Odoo when an installed module requires a database update.
 
 `MYSQL_RANDOM_ROOT_PASSWORD: yes` plus a `random` form field for `MYSQL_PASSWORD`. The DB user is created on first boot only — say so in the field hint, because changing the password later just locks the app out.
 

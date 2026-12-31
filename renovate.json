@@ -33,9 +33,24 @@
         "(?:^|\\n)[ \\t]+image:[ \\t]+(?<depName>[^ \\t\\r\\n@]+):(?<currentValue>[^ \\t\\r\\n@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?[ \\t]*(?:\\r?\\n|$)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^images/[^/]+/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)FROM (?:--platform=[^ \\n]+ )?(?<depName>[^ :@\\n]+):(?<currentValue>[^ @\\n]+)"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
+    {
+      "description": "Built from images/ in this repository; scripts/erp-images.ts keeps the apps on them",
+      "matchPackageNames": ["ghcr.io/eckphi/erpnext", "ghcr.io/eckphi/odoo-community"],
+      "enabled": false
+    },
     {
       "description": "Pin all Coder runtime roles together from the Coder Platform release",
       "matchFileNames": ["apps/coder-dev/docker-compose.yml"],
@@ -123,14 +138,14 @@
     {
       "description": "Treat Odoo build dates as patches within an Odoo release series",
       "matchDatasources": ["docker"],
-      "matchFileNames": ["apps/odoo-community/docker-compose.yml"],
+      "matchFileNames": ["images/odoo-community/Dockerfile"],
       "matchPackageNames": ["odoo"],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d{8})$"
     },
     {
       "description": "Handle Odoo series changes with a staged database migration",
       "matchDatasources": ["docker"],
-      "matchFileNames": ["apps/odoo-community/docker-compose.yml"],
+      "matchFileNames": ["images/odoo-community/Dockerfile"],
       "matchPackageNames": ["odoo"],
       "matchUpdateTypes": ["minor", "major", "replacement", "rollback"],
       "enabled": false
@@ -142,7 +157,8 @@
         "!apps/coder-dev/**",
         "!apps/omnigent/**",
         "!apps/mlflow/**",
-        "!apps/odoo-community/**"
+        "!apps/odoo-community/**",
+        "!images/**"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -153,6 +169,12 @@
       "addLabels": [
         "automerge"
       ]
+    },
+    {
+      "description": "The ERP images workflow merges these after it tested and published the new image",
+      "matchFileNames": ["images/erpnext/Dockerfile"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "addLabels": ["automerge-image"]
     },
     {
       "matchDepTypes": [
