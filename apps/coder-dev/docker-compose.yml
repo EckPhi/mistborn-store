@@ -18,7 +18,7 @@ services:
       start_period: 30s
       retries: 30
   coder-dev:
-    image: ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.279@sha256:f9abeb669a572feeef5f4a66d19bff97800edab5632010ee1f05b93db75dd54c
+    image: ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.281@sha256:75e99cba009338072318761b1abd528e0e36fd3707a569ac4b0da81b3c4c8753
     user: 0:0
     command:
       - server
@@ -67,7 +67,7 @@ services:
       internal_port: 7080
     stop_grace_period: 32m
   coder-dev-offload:
-    image: ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.279@sha256:f9abeb669a572feeef5f4a66d19bff97800edab5632010ee1f05b93db75dd54c
+    image: ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.281@sha256:75e99cba009338072318761b1abd528e0e36fd3707a569ac4b0da81b3c4c8753
     user: 0:0
     command:
       - offload
