@@ -22,6 +22,8 @@ Use a folder under `/data` for folder exports so exported copies also persist. B
 
 **Settings → Backup & Restore** also provides ZIP backups. The default ZIP excludes saved credentials; credential-inclusive ZIPs are not encrypted. Browser sessions, exported copies, and environment variables are outside these ZIP backups.
 
+From BillCraft 2.15.0, the same page can write these ZIPs on a schedule. Enter `/backups` as the folder, which is `${APP_DATA_DIR}/backups` on the Runtipi host. It is usually on the same disk as the data, so also copy it to another disk or computer.
+
 ## Saved credentials and API keys
 
 BillCraft encrypts the credentials it saves with the **Credential encryption key**, which Runtipi generates once. The first start with a key encrypts credentials saved by earlier versions of this app; this cannot be undone. Keep a copy of the key in a safe place, separate from backups of the data directory. If the key is lost or changed, BillCraft still starts, but credentials must be entered again.
