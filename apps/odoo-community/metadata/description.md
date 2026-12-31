@@ -55,6 +55,10 @@ Install it under **Apps** like the addons above. The
 [connector's page](https://github.com/EckPhi/billcraft-plugins/tree/main/server/odoo-community)
 describes the account that BillCraft needs.
 
+After an update of this app that contains a new version of the connector, select
+**Upgrade** for it under **Apps** right away. Until then, saving vendor bills and
+bank transactions can fail.
+
 A copy of a module in `data/addons` takes precedence over the downloaded one.
 
 ## Moving from the official app
