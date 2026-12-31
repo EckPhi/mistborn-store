@@ -2,14 +2,14 @@
   "name": "Rex",
   "id": "rex",
   "available": true,
-  "short_desc": "Persistent terminal sessions with a separate account per project",
+  "short_desc": "Persistent terminal sessions, separated by project or shared",
   "author": "Superlogical",
   "port": 8107,
   "categories": [
     "development",
     "ai"
   ],
-  "description": "Rex login server for coding agents. Each project gets its own Linux account, sessions and files, reached over Tailscale from the Rex apps and CLI. Includes Codex and Claude Code.",
+  "description": "Rex server for coding agents, reached over Tailscale from the Rex apps and CLI. Give each project its own Linux account, sessions and files, or share one account. Includes Codex and Claude Code.",
   "tipi_version": 1,
   "version": "1.0.1",
   "source": "https://www.superlogical.com/rex/docs/linux/login-server",
@@ -35,11 +35,30 @@
     },
     {
       "type": "text",
+      "label": "Server mode",
+      "env_variable": "REX_MODE",
+      "required": false,
+      "default": "login",
+      "hint": "Login keeps each project separate. Shared puts everything in one account. Switching keeps the files of both.",
+      "options": [
+        {
+          "label": "Login: one account per project",
+          "value": "login"
+        },
+        {
+          "label": "Shared: one account for everything",
+          "value": "shared"
+        }
+      ]
+    },
+    {
+      "type": "text",
       "label": "Project accounts",
       "env_variable": "REX_ACCOUNTS",
-      "required": true,
+      "required": false,
+      "default": "personal",
       "placeholder": "personal,work",
-      "hint": "Comma-separated. The first one is the default. Removing a name blocks access but keeps its files.",
+      "hint": "Login mode only. Comma-separated. The first one is the default. Removing a name blocks access but keeps its files.",
       "regex": "^[a-z][a-z0-9-]{0,30}([, ]+[a-z][a-z0-9-]{0,30})*$",
       "pattern_error": "Use lowercase letters, digits and dashes, separated by commas."
     },

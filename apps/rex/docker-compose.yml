@@ -19,6 +19,13 @@ services:
         if ! [[ $$owner =~ ^[a-z0-9._+-]+@[a-z0-9.-]+$$ ]]; then
           echo 'Tailscale login must look like you@example.com or you@github.' >&2; exit 1
         fi
+        # Shared mode is one common account behind the same login server. Rex's own shared
+        # server would admit whoever created the auth key instead of REX_OWNER.
+        case "$$REX_MODE" in
+          login) ;;
+          shared) REX_ACCOUNTS=rex ;;
+          *) echo "Unknown server mode: $$REX_MODE" >&2; exit 1 ;;
+        esac
         IFS=', ' read -ra accounts <<< "$$REX_ACCOUNTS"
         if (( $${#accounts[@]} == 0 )); then echo 'List at least one project account.' >&2; exit 1; fi
         for name in "$${accounts[@]}"; do
@@ -96,7 +103,8 @@ services:
     environment:
       TZ: ${TZ}
       REX_OWNER: ${REX_OWNER}
-      REX_ACCOUNTS: ${REX_ACCOUNTS}
+      REX_MODE: ${REX_MODE:-login}
+      REX_ACCOUNTS: ${REX_ACCOUNTS:-personal}
       REX_COMMIT: fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0
       CODEX_VERSION: 0.180.0
       CLAUDE_CODE_VERSION: 2.1.358

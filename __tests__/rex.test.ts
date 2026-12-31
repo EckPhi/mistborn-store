@@ -10,18 +10,27 @@ const { rex, tailscale } = compose.services;
 const script: string = rex.command[0].replaceAll("$$", "$");
 
 // Run only the validation, which ends where the script starts to write.
-const validate = (accounts: string, owner = "Me@example.com") => {
+const validate = (accounts: string, owner = "Me@example.com", mode = "login") => {
   const [checks, rest] = script.split("# Rex and the agents are cached");
   expect(rest).toBeDefined();
-  return spawnSync("bash", ["-euc", checks], {
+  return spawnSync("bash", ["-euc", `${checks}\necho "accounts=\${accounts[*]}"`], {
     encoding: "utf8",
-    env: { ...process.env, REX_OWNER: owner, REX_ACCOUNTS: accounts },
+    env: { ...process.env, REX_OWNER: owner, REX_ACCOUNTS: accounts, REX_MODE: mode },
   });
 };
 
 test("startup accepts project lists and rejects unsafe or reserved names", () => {
   for (const accounts of ["work", "personal,work", "personal, client-x"]) expect(validate(accounts).status).toBe(0);
   for (const accounts of ["", "root", "Work", "a;b", 'a"b', "../x"]) expect(validate(accounts).status).not.toBe(0);
+});
+
+test("shared mode uses one common account and ignores the project list", () => {
+  expect(validate("personal,work", undefined, "login").stdout).toBe("accounts=personal work\n");
+  for (const accounts of ["personal,work", ""]) expect(validate(accounts, undefined, "shared").stdout).toBe("accounts=rex\n");
+  expect(validate("work", undefined, "other").status).not.toBe(0);
+  const field = config.form_fields.find((entry: { env_variable: string }) => entry.env_variable === "REX_MODE");
+  expect(field.default).toBe("login");
+  expect(field.options.map((option: { value: string }) => option.value)).toEqual(["login", "shared"]);
 });
 
 test("startup rejects logins that would widen access", () => {
