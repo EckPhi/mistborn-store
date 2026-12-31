@@ -8,7 +8,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p /mnt/data && chown -R 1000:1000 /mnt/data && touch /tmp/ready; while :; do sleep 3600; done"
+        "mkdir -p /mnt/data /mnt/backups && chown -R 1000:1000 /mnt/data && { chown 1000:1000 /mnt/backups || true; } && touch /tmp/ready; while :; do sleep 3600; done"
       ],
       "healthCheck": {
         "test": "test -f /tmp/ready || exit 1",
@@ -21,6 +21,10 @@
         {
           "hostPath": "${APP_DATA_DIR}/data",
           "containerPath": "/mnt/data"
+        },
+        {
+          "hostPath": "${APP_DATA_DIR}/backups",
+          "containerPath": "/mnt/backups"
         }
       ]
     },
@@ -73,6 +77,10 @@
         {
           "hostPath": "${APP_DATA_DIR}/data",
           "containerPath": "/data"
+        },
+        {
+          "hostPath": "${APP_DATA_DIR}/backups",
+          "containerPath": "/backups"
         }
       ],
       "entrypoint": [
