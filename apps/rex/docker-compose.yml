@@ -1,0 +1,149 @@
+x-runtipi:
+  schema_version: 2
+services:
+  rex:
+    image: node:26.15.1-trixie
+    hostname: rex
+    init: true
+    entrypoint: [/bin/bash, -euc]
+    command:
+      - |
+        case "$$(uname -m)" in
+          x86_64) arch=amd64; sum=5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac ;;
+          aarch64) arch=arm64; sum=8668f9a895c444e18c6df83094e290cdb920c5ae7cbc92eb4d3e12fc10d05cea ;;
+          *) echo "Unsupported architecture: $$(uname -m)" >&2; exit 1 ;;
+        esac
+
+        # Validate every setting before changing anything.
+        owner=$${REX_OWNER,,}
+        if ! [[ $$owner =~ ^[a-z0-9._+-]+@[a-z0-9.-]+$$ ]]; then
+          echo 'Tailscale login must look like you@example.com or you@github.' >&2; exit 1
+        fi
+        IFS=', ' read -ra accounts <<< "$$REX_ACCOUNTS"
+        if (( $${#accounts[@]} == 0 )); then echo 'List at least one project account.' >&2; exit 1; fi
+        for name in "$${accounts[@]}"; do
+          if ! [[ $$name =~ ^[a-z][a-z0-9-]{0,30}$$ ]]; then
+            echo "Invalid account name: $$name" >&2; exit 1
+          fi
+          # Refuse names that the image already uses, such as root or node.
+          if getent passwd "$$name" >/dev/null && ! grep -q "^$$name:x:[0-9]*:[0-9]*:rex project:" /etc/passwd; then
+            echo "Reserved account name: $$name" >&2; exit 1
+          fi
+        done
+
+        # Rex and the agents are cached in the state volume.
+        mkdir -p /state/agents /etc/rex
+        archive=/state/rex.tar.gz
+        if ! echo "$$sum  $$archive" | sha256sum -c --status 2>/dev/null; then
+          curl -fsSL --retry 5 -o "$$archive" "https://blob.superlogical.com/download/rex/stable/$$REX_COMMIT/rex-linux-$$arch.tar.gz"
+          echo "$$sum  $$archive" | sha256sum -c -
+        fi
+        tar -xzf "$$archive" --no-same-owner -C /usr/local/bin rex
+        agents="@openai/codex@$$CODEX_VERSION @anthropic-ai/claude-code@$$CLAUDE_CODE_VERSION"
+        if [ "$$(cat /state/agents/versions 2>/dev/null)" != "$$agents" ]; then
+          npm install --global --prefix /state/agents --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code $$agents
+          echo "$$agents" > /state/agents/versions
+        fi
+        printf '%s\n' \
+          'export NPM_CONFIG_PREFIX="$$HOME/.local"' \
+          'export PATH="$$HOME/.local/bin:$$PATH:/state/agents/bin"' > /etc/profile.d/rex.sh
+
+        # Rex keys its saved sessions by machine ID, so keep one across recreates.
+        [ -s /state/machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > /state/machine-id
+        cat /state/machine-id > /etc/machine-id
+
+        # A home directory's owner is the record of that account's user ID.
+        next=2000
+        for home in /home/*/; do
+          id=$$(stat -c %u "$$home")
+          if (( id >= next )); then next=$$((id + 1)); fi
+        done
+        list=
+        for name in "$${accounts[@]}"; do
+          home=/home/$$name
+          if ! getent passwd "$$name" >/dev/null; then
+            if [ -d "$$home" ]; then id=$$(stat -c %u "$$home"); else id=$$next; next=$$((next + 1)); fi
+            groupadd -g "$$id" "$$name"
+            useradd -M -p '*' -d "$$home" -u "$$id" -g "$$id" -c 'rex project' -s /bin/bash "$$name"
+          fi
+          if [ ! -d "$$home" ]; then
+            mkdir "$$home"
+            chown "$$name:$$name" "$$home"
+            cp -a --no-preserve=ownership /etc/skel/. "$$home"
+            chown -R "$$name:$$name" "$$home"
+          fi
+          chmod 700 "$$home"
+          list="$$list\"$$name\": {\"principals\": [\"tailscale:$$owner\"]},"
+        done
+        printf '{"version": 1, "accounts": {%s}, "defaults": {"tailscale:%s": "%s"}}\n' \
+          "$$list" "$$owner" "$${accounts[0]}" > /etc/rex/accounts.jsonc
+
+        # Only root may reach these sockets: whoever can write to rex.sock can claim any identity.
+        chown root:root /run/tailscale
+        chmod 700 /run/tailscale
+
+        # Let every account's server save its sessions before the container stops.
+        stop() {
+          trap - TERM INT
+          pkill -TERM -x rex || true
+          for _ in $$(seq 100); do pgrep -x rex >/dev/null || break; sleep 0.1; done
+          exit 0
+        }
+        trap stop TERM INT
+        rex login-server --pam=false --tailscaled-socket /run/tailscale/tailscaled.sock \
+          --extra-listen tailnet-serve:///run/tailscale/rex.sock &
+        wait $$!
+    environment:
+      TZ: ${TZ}
+      REX_OWNER: ${REX_OWNER}
+      REX_ACCOUNTS: ${REX_ACCOUNTS}
+      REX_COMMIT: fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0
+      CODEX_VERSION: 0.180.0
+      CLAUDE_CODE_VERSION: 2.1.358
+    volumes:
+      - homes:/home
+      - state:/state
+      - sockets:/run/tailscale
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    healthcheck:
+      # Any HTTP answer counts; unidentified callers are refused by design.
+      test: [CMD, curl, -s, -o, /dev/null, --unix-socket, /run/tailscale/rex.sock, http://rex/]
+      interval: 10s
+      timeout: 5s
+      start_period: 5m
+      retries: 6
+    stop_grace_period: 20s
+    x-runtipi:
+      is_main: true
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    hostname: ${REX_TS_HOSTNAME:-rex}
+    entrypoint: [/bin/sh, -euc]
+    command:
+      - |
+        printf '%s' '{"TCP":{"443":{"HTTPS":true}},"Web":{"$${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"unix:/run/tailscale/rex.sock"}}}}}' > /tmp/serve.json
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_AUTHKEY: ${REX_TS_AUTHKEY}
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: ${REX_TS_HOSTNAME:-rex}
+      TS_SOCKET: /run/tailscale/tailscaled.sock
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /tmp/serve.json
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - sockets:/run/tailscale
+    healthcheck:
+      test: [CMD, tailscale, --socket=/run/tailscale/tailscaled.sock, status, --peers=false]
+      interval: 5s
+      timeout: 5s
+      start_period: 1m
+      retries: 12
+volumes:
+  homes:
+  state:
+  sockets:
+  tailscale:

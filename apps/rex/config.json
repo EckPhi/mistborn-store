@@ -1,0 +1,66 @@
+{
+  "name": "Rex",
+  "id": "rex",
+  "available": true,
+  "short_desc": "Persistent terminal sessions with a separate account per project",
+  "author": "Superlogical",
+  "port": 8107,
+  "categories": [
+    "development",
+    "ai"
+  ],
+  "description": "Rex login server for coding agents. Each project gets its own Linux account, sessions and files, reached over Tailscale from the Rex apps and CLI. Includes Codex and Claude Code.",
+  "tipi_version": 1,
+  "version": "1.0.1",
+  "source": "https://www.superlogical.com/rex/docs/linux/login-server",
+  "website": "https://www.superlogical.com/rex",
+  "exposable": false,
+  "no_gui": true,
+  "dynamic_config": true,
+  "min_tipi_version": "4.10.1",
+  "supported_architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "form_fields": [
+    {
+      "type": "text",
+      "label": "Your Tailscale login",
+      "env_variable": "REX_OWNER",
+      "required": true,
+      "placeholder": "you@example.com",
+      "hint": "Shown in the Tailscale admin console under Users, such as you@example.com or you@github. Only this person can connect.",
+      "regex": "^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$",
+      "pattern_error": "Enter a login such as you@example.com or you@github."
+    },
+    {
+      "type": "text",
+      "label": "Project accounts",
+      "env_variable": "REX_ACCOUNTS",
+      "required": true,
+      "placeholder": "personal,work",
+      "hint": "Comma-separated. The first one is the default. Removing a name blocks access but keeps its files.",
+      "regex": "^[a-z][a-z0-9-]{0,30}([, ]+[a-z][a-z0-9-]{0,30})*$",
+      "pattern_error": "Use lowercase letters, digits and dashes, separated by commas."
+    },
+    {
+      "type": "password",
+      "label": "Tailscale auth key",
+      "env_variable": "REX_TS_AUTHKEY",
+      "required": true,
+      "hint": "Used once, on first start. Create it in the Tailscale admin console under Settings, Keys."
+    },
+    {
+      "type": "text",
+      "label": "Tailscale device name",
+      "env_variable": "REX_TS_HOSTNAME",
+      "required": false,
+      "default": "rex",
+      "hint": "The server's address becomes https://NAME.your-tailnet.ts.net.",
+      "regex": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "pattern_error": "Use lowercase letters, digits and dashes."
+    }
+  ],
+  "created_at": 1798681177782,
+  "updated_at": 1798681177782
+}

@@ -73,6 +73,11 @@
       "enabled": false
     },
     {
+      "description": "The Rex app version is the checksum-pinned Rex release, not the base image; update the pins, agents and images together by hand",
+      "matchFileNames": ["apps/rex/docker-compose.yml"],
+      "enabled": false
+    },
+    {
       "description": "diyHue publishes monotonically increasing build numbers; treat them as patch updates so they remain eligible for auto-merge",
       "matchDatasources": [
         "docker"
