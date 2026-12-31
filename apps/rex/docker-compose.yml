@@ -117,8 +117,8 @@ services:
       tailscale:
         condition: service_healthy
     healthcheck:
-      # Any HTTP answer counts; unidentified callers are refused by design.
-      test: [CMD, curl, -s, -o, /dev/null, --unix-socket, /run/tailscale/rex.sock, http://rex/]
+      # Only connect: an HTTP request without an identity logs a 403 warning every time.
+      test: [CMD, node, -e, "require('net').connect('/run/tailscale/rex.sock', () => process.exit(0)).on('error', () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       start_period: 5m
