@@ -81,7 +81,7 @@ services:
             "odoomates/odooapps/dfe5f94900408e2bd0e9f2865c182fe33d3c032b": [
                 "om_account_reconcile",
             ],
-            "EckPhi/billcraft-plugins/47910f1e2e4b2c22921614f76714a4efadd4171a": [
+            "EckPhi/billcraft-plugins/6df1e2b61d6af9ff92ea8a4f358c80d5a3d009f8": [
                 "server/odoo-community/billcraft_connector",
             ],
         }
