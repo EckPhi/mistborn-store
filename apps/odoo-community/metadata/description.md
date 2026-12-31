@@ -55,6 +55,9 @@ Install it under **Apps** like the addons above. The
 [connector's page](https://github.com/EckPhi/billcraft-plugins/tree/main/server/odoo-community)
 describes the account that BillCraft needs.
 
+**Vendors → BillCraft** uploads PDFs to BillCraft and shows what is open there, from
+BillCraft 2.14.0 on.
+
 After an update of this app that contains a new version of the connector, select
 **Upgrade** for it under **Apps** right away. Until then, saving vendor bills and
 bank transactions can fail.
