@@ -23,11 +23,10 @@ their Runtipi settings.
 
 ## Bank feeds and reconciliation
 
-The `odoo-addons` service downloads the optional bank feeds and reconciliation
-addons from GitHub in the background. Each new release downloads about 280 MB
-and keeps about 6 MB under `data/store-addons`. Odoo can start during the download
-and uses its previous cached release when available. When the `odoo-addons`
-service logs “Store addons are ready,” restart Odoo to load the prepared release.
+The image of this app is built in
+[Mistborn Store](https://github.com/EckPhi/mistborn-store/tree/main/images/odoo-community)
+from the official Odoo image and optional addons for bank feeds and reconciliation.
+Nothing changes in Odoo until you install one of them.
 
 Enable developer mode in **Settings**. Open **Apps**, choose **Update Apps
 List**, clear the default **Apps** search filter, and search for the addon by
@@ -49,7 +48,7 @@ statement, so choose monthly statements before importing a longer period.
 
 ## Invoices from BillCraft
 
-The `odoo-addons` service also downloads `billcraft_connector`, which lets
+The image also contains `billcraft_connector`, which lets
 [BillCraft](https://github.com/EckPhi/billcraft) create draft vendor bills and credit notes.
 Install it under **Apps** like the addons above. The
 [connector's page](https://github.com/EckPhi/billcraft-plugins/tree/main/server/odoo-community)
@@ -60,11 +59,19 @@ BillCraft 2.14.0 on. It also suggests vendor bills for outgoing bank bookings,
 assigns vendor credit notes, links bills that both sides already have, and keeps
 vendors the same on both sides if you turn on the vendor sync in BillCraft.
 
-After an update of this app that contains a new version of the connector, select
-**Upgrade** for it under **Apps** right away. Until then, saving vendor bills and
-bank transactions can fail.
+## Updates
 
-A copy of a module in `data/addons` takes precedence over the downloaded one.
+When an update of this app contains a newer version of an addon that you installed, the app
+upgrades the addon in your database before Odoo starts. You don't need to restart Odoo or
+select **Upgrade** under **Apps**. The page is unavailable during that time, usually for less than
+a minute. If an upgrade fails, Odoo starts with the old state of the addon, the log of the `odoo`
+service says `UPGRADE FAILED`, and the app tries again at the next start.
+
+Take a Runtipi backup before every update. The folder `data/store-addons` of older versions of
+this app is no longer used and can be deleted.
+
+A copy of a module in `data/addons` takes precedence over the one in the image. Upgrade
+such a module yourself under **Apps**.
 
 ## Moving from the official app
 
