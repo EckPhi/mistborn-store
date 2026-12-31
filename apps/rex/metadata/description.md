@@ -61,4 +61,28 @@ Accounts have no `sudo`. Git, Node.js, Python and common build tools are include
 
 ## Backups
 
-Home directories are in the `homes` Docker volume, not in the app data folder, because Runtipi makes app data writable by everyone and the homes hold your agent sign-ins. **Runtipi backups may not include them.** Push your work to Git, or back up that volume yourself. Assume that uninstalling the app deletes it.
+**Runtipi's backups don't include your Rex data.** It is in Docker volumes instead of the app data folder, because Runtipi makes app data writable by everyone and the homes hold your agent sign-ins. Assume that uninstalling the app deletes the volumes. A working restore needs all three:
+
+| Volume | Holds |
+|---|---|
+| `rex-homes` | Project files, agent sign-ins and Rex's saved sessions |
+| `rex-state` | The machine ID that Rex uses to find the saved sessions, plus downloads |
+| `rex-tailscale` | The server's identity in your tailnet |
+
+To back up, stop the app in Runtipi, then run this on the server:
+
+```sh
+(umask 077; docker run --rm -v rex-homes:/v/homes:ro -v rex-state:/v/state:ro -v rex-tailscale:/v/tailscale:ro \
+  debian:13-slim tar --numeric-owner -czf - -C /v . > rex-backup.tar.gz)
+```
+
+The file contains your agent sign-ins and the Tailscale identity, so store it like a password.
+
+To restore, first make sure that Rex isn't installed and that `docker volume ls` shows none of the three volumes. Restore the file, then install the app with the same settings:
+
+```sh
+docker run --rm -i -v rex-homes:/v/homes -v rex-state:/v/state -v rex-tailscale:/v/tailscale \
+  debian:13-slim tar --numeric-owner -xpzf - -C /v < rex-backup.tar.gz
+```
+
+Keep `--numeric-owner`: the app recognises each account by the numeric owner of its home. Don't run the original and a restored copy at the same time, because both would use the same Tailscale identity.
