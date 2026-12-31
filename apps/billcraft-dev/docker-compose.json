@@ -61,6 +61,10 @@
           "value": "${BILLCRAFT_OCR_LANGUAGES}"
         },
         {
+          "key": "BC_TEST_APP",
+          "value": "1"
+        },
+        {
           "key": "TZ",
           "value": "${TZ}"
         }

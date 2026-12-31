@@ -304,6 +304,8 @@ sips -s format jpeg -s formatOptions 92 logo460.png --out logo.jpg
 
 `sips` cannot read SVG, so prefer a PNG source. Transparent PNGs flatten onto white. Look at the result before committing it.
 
+Use a square image without rounded corners: Runtipi cuts every logo to its own shape, and a rounded logo shows white corners. BillCraft's square originals are `assets/icons/original/square-green.png` and `square-test.png` in EckPhi/billcraft.
+
 ## Updating an app
 
 Bump `version`, increment `tipi_version`, refresh `updated_at`. The helper script does this:
