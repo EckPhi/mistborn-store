@@ -10,7 +10,7 @@
     "automation"
   ],
   "description": "BillCraft collects invoices from websites and email inboxes, accepts uploaded PDFs, and organizes invoices separately for each organization. Export documents to a folder, webhook, Paperless-ngx, sevdesk, Lexware Office, or email. Chromium, a live browser for interactive sign-in, and PDF/OCR tools are included.",
-  "tipi_version": 18,
+  "tipi_version": 19,
   "version": "2.12.0",
   "source": "https://github.com/EckPhi/billcraft",
   "website": "https://eckphi.github.io/billcraft/",
@@ -19,7 +19,7 @@
     "amd64"
   ],
   "created_at": 1796342400000,
-  "updated_at": 1798681984006,
+  "updated_at": 1798687137744,
   "dynamic_config": true,
   "form_fields": [
     {
@@ -27,7 +27,16 @@
       "label": "Web password",
       "env_variable": "BILLCRAFT_PASSWORD",
       "required": false,
-      "hint": "Optional password used to sign in to BillCraft. If set, use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
+      "hint": "Password used to sign in to BillCraft. BillCraft runs without one, but then refuses to save API keys for text recognition providers. Use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
+    },
+    {
+      "type": "random",
+      "label": "Credential encryption key",
+      "env_variable": "BILLCRAFT_SECRET_KEY",
+      "required": false,
+      "min": 64,
+      "encoding": "hex",
+      "hint": "Encrypts the credentials that BillCraft saves. Generated once. Keep a copy: without it, saved credentials cannot be read. If you enter your own, use 64 hexadecimal digits."
     },
     {
       "type": "password",

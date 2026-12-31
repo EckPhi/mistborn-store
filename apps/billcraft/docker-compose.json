@@ -45,6 +45,14 @@
           "value": "/data/password.txt"
         },
         {
+          "key": "BILLCRAFT_SECRET_KEY",
+          "value": "${BILLCRAFT_SECRET_KEY}"
+        },
+        {
+          "key": "BC_SECRET_KEY_FILE",
+          "value": "/tmp/billcraft-key"
+        },
+        {
           "key": "BC_UPLOAD_TOKEN",
           "value": "${BILLCRAFT_UPLOAD_TOKEN}"
         },
@@ -66,7 +74,7 @@
       "entrypoint": [
         "/bin/sh",
         "-c",
-        "if [ -s /data/password.txt ]; then unset BC_PASSWORD; fi; exec /usr/bin/tini -- /usr/local/bin/billcraft serve"
+        "if [ -s /data/password.txt ]; then unset BC_PASSWORD; fi; (umask 077; printenv BILLCRAFT_SECRET_KEY > /tmp/billcraft-key); unset BILLCRAFT_SECRET_KEY; exec /usr/bin/tini -- /usr/local/bin/billcraft serve"
       ]
     }
   ]
