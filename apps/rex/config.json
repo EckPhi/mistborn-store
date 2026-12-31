@@ -2,17 +2,17 @@
   "name": "Rex",
   "id": "rex",
   "available": true,
-  "short_desc": "Persistent terminal sessions, separated by project or shared",
+  "short_desc": "Persistent terminal sessions for coding agents, on your home network",
   "author": "Superlogical",
   "port": 8107,
   "categories": [
     "development",
     "ai"
   ],
-  "description": "Rex server for coding agents, reached over Tailscale from the Rex apps and CLI. Give each project its own Linux account, sessions and files, or share one account. Includes Codex and Claude Code.",
+  "description": "Rex server for coding agents, reached from the Rex apps and CLI. Includes Codex and Claude Code. There is no sign-in: anyone who can reach the port controls it, so use it only on a trusted home network.",
   "tipi_version": 2,
   "version": "1.0.1",
-  "source": "https://www.superlogical.com/rex/docs/linux/login-server",
+  "source": "https://www.superlogical.com/rex/docs/linux/remote-access",
   "website": "https://www.superlogical.com/rex",
   "exposable": false,
   "no_gui": true,
@@ -22,67 +22,7 @@
     "amd64",
     "arm64"
   ],
-  "form_fields": [
-    {
-      "type": "text",
-      "label": "Your Tailscale login",
-      "env_variable": "REX_OWNER",
-      "required": true,
-      "placeholder": "you@example.com",
-      "hint": "Shown in the Tailscale admin console under Users, such as you@example.com or you@github. Only this person can connect.",
-      "regex": "^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$",
-      "pattern_error": "Enter a login such as you@example.com or you@github."
-    },
-    {
-      "type": "text",
-      "label": "Server mode",
-      "env_variable": "REX_MODE",
-      "required": false,
-      "default": "login",
-      "hint": "Login keeps each project separate. Shared puts everything in one account. Switching keeps the files of both.",
-      "options": [
-        {
-          "label": "Login: one account per project",
-          "value": "login"
-        },
-        {
-          "label": "Shared: one account for everything",
-          "value": "shared"
-        }
-      ]
-    },
-    {
-      "type": "text",
-      "label": "Project accounts",
-      "env_variable": "REX_ACCOUNTS",
-      "required": false,
-      "default": "personal",
-      "placeholder": "personal,work",
-      "hint": "Login mode only. Comma-separated. The first one is the default. Removing a name blocks access but keeps its files.",
-      "regex": "^[a-z][a-z0-9-]{0,30}([, ]+[a-z][a-z0-9-]{0,30})*$",
-      "pattern_error": "Use lowercase letters, digits and dashes, separated by commas."
-    },
-    {
-      "type": "password",
-      "label": "Tailscale auth key",
-      "env_variable": "REX_TS_AUTHKEY",
-      "required": true,
-      "hint": "In the Tailscale admin console, open Settings, Keys and choose Generate auth key. An API access token won't work. Used once, on first start.",
-      "placeholder": "tskey-auth-...",
-      "regex": "^tskey-auth-\\S+$",
-      "pattern_error": "Enter an auth key, which starts with tskey-auth-. API access tokens (tskey-api-) can't add a device."
-    },
-    {
-      "type": "text",
-      "label": "Tailscale device name",
-      "env_variable": "REX_TS_HOSTNAME",
-      "required": false,
-      "default": "rex",
-      "hint": "The server's address becomes https://NAME.your-tailnet.ts.net.",
-      "regex": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
-      "pattern_error": "Use lowercase letters, digits and dashes."
-    }
-  ],
+  "form_fields": [],
   "created_at": 1798681177782,
-  "updated_at": 1798682975570
+  "updated_at": 1798685443341
 }
