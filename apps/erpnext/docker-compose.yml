@@ -8,7 +8,7 @@ x-runtipi:
 
 services:
   erpnext:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     x-runtipi:
       is_main: true
       internal_port: 8080
@@ -30,7 +30,7 @@ services:
         condition: service_started
 
   erpnext-backend:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, backend]
     environment:
@@ -46,35 +46,35 @@ services:
         condition: service_healthy
 
   erpnext-websocket:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, websocket]
     volumes: *sites
     depends_on: *permissions
 
   erpnext-queue-short:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, queue-short]
     volumes: *sites
     depends_on: *permissions
 
   erpnext-queue-long:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, queue-long]
     volumes: *sites
     depends_on: *permissions
 
   erpnext-scheduler:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, scheduler]
     volumes: *sites
     depends_on: *permissions
 
   erpnext-setup:
-    image: ghcr.io/eckphi/erpnext:v16.64.2-ab088c0b
+    image: ghcr.io/eckphi/erpnext:v16.64.2-0309f8e3
     init: true
     command: [start-erpnext, setup]
     environment:
