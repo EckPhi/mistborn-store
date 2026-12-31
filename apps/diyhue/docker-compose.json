@@ -4,7 +4,7 @@
   "services": [
     {
       "name": "diyhue",
-      "image": "diyhue/core:1179",
+      "image": "diyhue/core:1180",
       "isMain": true,
       "internalPort": 80,
       "networkMode": "host",
