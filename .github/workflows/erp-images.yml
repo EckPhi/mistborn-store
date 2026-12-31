@@ -76,7 +76,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           ref=$(bun scripts/erp-images.ts ref "$APP")
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          if docker manifest inspect "$ref" > /dev/null 2>&1; then
+          # Without a login, as Runtipi pulls it.
+          if DOCKER_CONFIG="$RUNNER_TEMP/anonymous" docker manifest inspect "$ref" > /dev/null 2>&1; then
             echo "$ref is published already."
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
@@ -109,6 +110,10 @@ jobs:
         run: |
           docker build --platform linux/amd64,linux/arm64 -t "$REF" "images/$APP"
           docker push "$REF"
+          if ! DOCKER_CONFIG="$RUNNER_TEMP/anonymous" docker manifest inspect "$REF" > /dev/null; then
+            echo "::error::$REF cannot be pulled without a login. Make the package public in its settings on GitHub."
+            exit 1
+          fi
 
       - name: Publish the update
         if: env.UPDATE == 'true'
@@ -129,7 +134,6 @@ jobs:
     needs: image
     if: >-
       github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
-      && contains(github.event.pull_request.labels.*.name, 'automerge-image')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -145,4 +149,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD"
+        # Renovate adds the label after it opened the pull request, so the event does not have it.
+        run: |
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.labels[].name')
+          grep -qx automerge-image <<< "$labels" || exit 0
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD"

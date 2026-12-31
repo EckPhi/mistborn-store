@@ -29,7 +29,7 @@ export function updateApp(app: string, root = ".") {
   const file = path.join(root, "apps", app, "docker-compose.yml");
   const compose = fs.readFileSync(file, "utf8");
   const ref = imageRef(app, root);
-  const updated = compose.replace(new RegExp(`^(\\s+image: )ghcr\\.io/eckphi/${app}:\\S+$`, "gm"), `$1${ref}`);
+  const updated = compose.replace(/^(\s+image: )ghcr\.io\/eckphi\/([^\s:]+):\S+$/gm, (line, key, name) => (name === app ? key + ref : line));
   if (!updated.includes(`image: ${ref}\n`)) throw new Error(`apps/${app} does not use the image of images/${app}`);
   if (updated === compose) return false;
   fs.writeFileSync(file, updated);

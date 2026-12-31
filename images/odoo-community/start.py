@@ -5,12 +5,14 @@ import ast
 import configparser
 import os
 import pwd
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 import psycopg2
+from odoo import release
 from odoo.modules.module import adapt_version
 from odoo.tools import parse_version
 from passlib.hash import pbkdf2_sha512
@@ -23,6 +25,11 @@ CONFIG = "/tmp/runtipi-odoo.conf"
 
 def log(message):
     print(f"[store] {message}", flush=True)
+
+
+def stop(*_):
+    """This is the container's first process, which gets no default handling of signals."""
+    raise SystemExit("Stopped")
 
 
 def become_odoo():
@@ -91,6 +98,10 @@ def outdated(database, versions):
     """Installed store addons whose database part is older than the code in this image."""
     if not query(database, "SELECT to_regclass('public.ir_module_module')")[0][0]:
         return []
+    base = query(database, "SELECT latest_version FROM ir_module_module WHERE name = 'base'")
+    if not base or not (base[0][0] or "").startswith(f"{release.major_version}."):
+        log(f"Skipping {database}, which does not belong to Odoo {release.major_version}")
+        return []
     installed = query(
         database,
         "SELECT name, latest_version FROM ir_module_module"
@@ -102,12 +113,29 @@ def outdated(database, versions):
 
 def wait_for_database():
     """After a reboot, Docker starts the containers without the order in the Compose file."""
-    for _ in range(60):
+    for attempt in range(60):
         try:
             return query("postgres", "SELECT 1")
         except psycopg2.OperationalError:
+            if attempt == 0:
+                log("Waiting for PostgreSQL")
             time.sleep(2)
     raise SystemExit("PostgreSQL does not answer")
+
+
+def run_upgrade(database, modules):
+    """Returns whether Odoo finished without an error."""
+    process = subprocess.Popen(
+        ["odoo", f"--database={database}", f"--update={','.join(modules)}",
+         "--stop-after-init", "--no-http", "--max-cron-threads=0", "--workers=0"]
+    )
+    try:
+        return process.wait() == 0
+    except SystemExit:
+        # PostgreSQL rolls back what the upgrade did not finish.
+        process.kill()
+        process.wait()
+        raise
 
 
 def upgrade_addons():
@@ -124,11 +152,7 @@ def upgrade_addons():
             if not modules:
                 continue
             log(f"Upgrading {', '.join(modules)} in {database}")
-            subprocess.run(
-                ["odoo", f"--database={database}", f"--update={','.join(modules)}",
-                 "--stop-after-init", "--no-http", "--max-cron-threads=0", "--workers=0"],
-                check=False,
-            )
+            succeeded = run_upgrade(database, modules)
             left = outdated(database, versions)
         except psycopg2.Error as error:
             log(f"Could not check the addons in {database}: {error}")
@@ -136,14 +160,21 @@ def upgrade_addons():
         if left:
             log(f"UPGRADE FAILED for {', '.join(left)} in {database}. Odoo starts anyway and tries again at the"
                 " next start. Until then, saving vendor bills and bank transactions can fail.")
+        elif not succeeded:
+            # For example a module in data/addons that depends on one of them.
+            log(f"UPGRADE FAILED for a module that depends on {', '.join(modules)} in {database}."
+                " Upgrade that module under Apps.")
         else:
             log(f"Upgraded {', '.join(modules)} in {database}")
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, stop)
     become_odoo()
     write_config()
     # With arguments, this is a manual command such as --update.
     if len(sys.argv) == 1:
         upgrade_addons()
+    # Odoo sets its own handlers.
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
     os.execvp("odoo", ["odoo", *sys.argv[1:]])
