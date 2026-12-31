@@ -14,33 +14,8 @@ services:
           *) echo "Unsupported architecture: $$(uname -m)" >&2; exit 1 ;;
         esac
 
-        # Validate every setting before changing anything.
-        owner=$$(tr '[:upper:]' '[:lower:]' <<< "$$REX_OWNER")
-        if ! [[ $$owner =~ ^[a-z0-9._+-]+@[a-z0-9.-]+$$ ]]; then
-          echo 'Tailscale login must look like you@example.com or you@github.' >&2; exit 1
-        fi
-        # Shared mode is one common account behind the same login server. Rex's own shared
-        # server would admit whoever created the auth key instead of REX_OWNER.
-        case "$$REX_MODE" in
-          login) ;;
-          shared) REX_ACCOUNTS=rex ;;
-          *) echo "Unknown server mode: $$REX_MODE" >&2; exit 1 ;;
-        esac
-        IFS=', ' read -ra accounts <<< "$$REX_ACCOUNTS"
-        if (( $${#accounts[@]} == 0 )); then echo 'List at least one project account.' >&2; exit 1; fi
-        for name in "$${accounts[@]}"; do
-          if ! [[ $$name =~ ^[a-z][a-z0-9-]{0,30}$$ ]]; then
-            echo "Invalid account name: $$name" >&2; exit 1
-          fi
-          # Refuse names that the image already uses, such as root or node.
-          entry=$$(getent passwd "$$name" || true)
-          if [[ -n $$entry && $$entry != *':rex project:'* ]]; then
-            echo "Reserved account name: $$name" >&2; exit 1
-          fi
-        done
-
         # Rex and the agents are cached in the state volume.
-        mkdir -p /state/agents /etc/rex
+        mkdir -p /state/agents
         archive=/state/rex.tar.gz
         if ! echo "$$sum  $$archive" | sha256sum -c --status 2>/dev/null; then
           curl -fsSL --retry 5 -o "$$archive" "https://blob.superlogical.com/download/rex/stable/$$REX_COMMIT/rex-linux-$$arch.tar.gz"
@@ -60,37 +35,28 @@ services:
         [ -s /state/machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > /state/machine-id
         cat /state/machine-id > /etc/machine-id
 
-        # A home directory's owner is the record of that account's user ID.
-        next=2000
-        for home in /home/*/; do
-          id=$$(stat -c %u "$$home")
-          if (( id >= next )); then next=$$((id + 1)); fi
-        done
-        list=
-        for name in "$${accounts[@]}"; do
-          home=/home/$$name
-          if ! getent passwd "$$name" >/dev/null; then
-            if [ -d "$$home" ]; then id=$$(stat -c %u "$$home"); else id=$$next; next=$$((next + 1)); fi
-            # Named by ID, because Debian already has groups such as staff and users.
-            groupadd -g "$$id" "rex$$id"
-            useradd -M -p '*' -d "$$home" -u "$$id" -g "$$id" -c 'rex project' -s /bin/bash "$$name"
+        # Keep the owner of an existing home: earlier versions of this app numbered accounts from 2000.
+        if ! getent passwd rex >/dev/null; then
+          if [ -d /home/rex ]; then
+            id=$$(stat -c %u /home/rex)
+          else
+            id=2000
+            for home in /home/*/; do
+              owner=$$(stat -c %u "$$home")
+              if (( owner >= id )); then id=$$((owner + 1)); fi
+            done
           fi
-          if [ ! -d "$$home" ]; then
-            mkdir "$$home"
-            cp -a --no-preserve=ownership /etc/skel/. "$$home"
-            chown -R "$$(id -u "$$name"):$$(id -g "$$name")" "$$home"
-          fi
-          chmod 700 "$$home"
-          list="$$list\"$$name\": {\"principals\": [\"tailscale:$$owner\"]},"
-        done
-        printf '{"version": 1, "accounts": {%s}, "defaults": {"tailscale:%s": "%s"}}\n' \
-          "$$list" "$$owner" "$${accounts[0]}" > /etc/rex/accounts.jsonc
+          groupadd -g "$$id" rex
+          useradd -M -p '*' -d /home/rex -u "$$id" -g "$$id" -s /bin/bash rex
+        fi
+        if [ ! -d /home/rex ]; then
+          mkdir /home/rex
+          cp -a --no-preserve=ownership /etc/skel/. /home/rex
+          chown -R rex:rex /home/rex
+        fi
+        chmod 700 /home/rex
 
-        # Only root may reach these sockets: whoever can write to rex.sock can claim any identity.
-        chown root:root /run/tailscale
-        chmod 700 /run/tailscale
-
-        # Let every account's server save its sessions before the container stops.
+        # Let Rex save its sessions before the container stops.
         stop() {
           trap - TERM INT
           pkill -TERM -x rex || true
@@ -98,27 +64,25 @@ services:
           exit 0
         }
         trap stop TERM INT
-        rex login-server --pam=false --tailscaled-socket /run/tailscale/tailscaled.sock \
-          --extra-listen tailnet-serve:///run/tailscale/rex.sock &
+        # There is no sign-in: anyone who can reach the port controls this account.
+        cd /home/rex
+        setpriv --reuid=rex --regid=rex --init-groups \
+          env HOME=/home/rex USER=rex LOGNAME=rex SHELL=/bin/bash \
+          rex server run --extra-listen http://0.0.0.0:7297 --allow-anonymous &
         wait $$!
     environment:
       TZ: ${TZ}
-      REX_OWNER: ${REX_OWNER}
-      REX_MODE: ${REX_MODE:-login}
-      REX_ACCOUNTS: ${REX_ACCOUNTS:-personal}
       REX_COMMIT: fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0
       CODEX_VERSION: 0.180.0
       CLAUDE_CODE_VERSION: 2.1.358
     volumes:
       - homes:/home
       - state:/state
-      - sockets:/run/tailscale
-    depends_on:
-      tailscale:
-        condition: service_healthy
+    ports:
+      - ${APP_PORT}:7297
     healthcheck:
-      # Any HTTP answer counts; unidentified callers are refused by design.
-      test: [CMD, curl, -s, -o, /dev/null, --unix-socket, /run/tailscale/rex.sock, http://rex/]
+      # Only connect: Rex logs every HTTP request.
+      test: [CMD, node, -e, "require('net').connect(7297, '127.0.0.1', () => process.exit(0)).on('error', () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       start_period: 5m
@@ -126,37 +90,9 @@ services:
     stop_grace_period: 20s
     x-runtipi:
       is_main: true
-  tailscale:
-    image: tailscale/tailscale:v1.106.6
-    hostname: ${REX_TS_HOSTNAME:-rex}
-    entrypoint: [/bin/sh, -euc]
-    command:
-      - |
-        printf '%s' '{"TCP":{"443":{"HTTPS":true}},"Web":{"$${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"unix:/run/tailscale/rex.sock"}}}}}' > /tmp/serve.json
-        exec /usr/local/bin/containerboot
-    environment:
-      TS_AUTHKEY: ${REX_TS_AUTHKEY}
-      TS_AUTH_ONCE: "true"
-      TS_HOSTNAME: ${REX_TS_HOSTNAME:-rex}
-      TS_SOCKET: /run/tailscale/tailscaled.sock
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "true"
-      TS_SERVE_CONFIG: /tmp/serve.json
-    volumes:
-      - tailscale:/var/lib/tailscale
-      - sockets:/run/tailscale
-    healthcheck:
-      test: [CMD, tailscale, --socket=/run/tailscale/tailscaled.sock, status, --peers=false]
-      interval: 5s
-      timeout: 5s
-      start_period: 1m
-      retries: 12
 volumes:
   # Fixed names, so the backup commands in the description work on every install.
   homes:
     name: rex-homes
   state:
     name: rex-state
-  tailscale:
-    name: rex-tailscale
-  sockets:
