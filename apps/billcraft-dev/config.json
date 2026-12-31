@@ -1,0 +1,57 @@
+{
+  "name": "BillCraft Test",
+  "id": "billcraft-dev",
+  "available": true,
+  "short_desc": "Test builds of BillCraft from its main branch",
+  "author": "EckPhi",
+  "port": 8301,
+  "categories": [
+    "finance",
+    "automation"
+  ],
+  "description": "Test builds of BillCraft, one for every change merged to its main branch. Runs next to the BillCraft app with its own data. Use it to try changes before the next release, not for real invoices.",
+  "tipi_version": 1,
+  "version": "2.12.0",
+  "source": "https://github.com/EckPhi/billcraft",
+  "website": "https://eckphi.github.io/billcraft/",
+  "exposable": true,
+  "supported_architectures": [
+    "amd64"
+  ],
+  "created_at": 1798687137744,
+  "updated_at": 1798687137744,
+  "dynamic_config": true,
+  "form_fields": [
+    {
+      "type": "password",
+      "label": "Web password",
+      "env_variable": "BILLCRAFT_PASSWORD",
+      "required": false,
+      "hint": "Password used to sign in to BillCraft. BillCraft runs without one, but then refuses to save API keys for text recognition providers. Use a strong, unique password. For passwords containing dollar signs, see the password-file instructions in the app description."
+    },
+    {
+      "type": "random",
+      "label": "Credential encryption key",
+      "env_variable": "BILLCRAFT_SECRET_KEY",
+      "required": false,
+      "min": 64,
+      "encoding": "hex",
+      "hint": "Encrypts the credentials that BillCraft saves. Generated once. Keep a copy: without it, saved credentials cannot be read. If you enter your own, use 64 hexadecimal digits."
+    },
+    {
+      "type": "password",
+      "label": "Upload API token",
+      "env_variable": "BILLCRAFT_UPLOAD_TOKEN",
+      "required": false,
+      "hint": "Optional bearer token for automated PDF uploads. Leave empty to disable token-based uploads."
+    },
+    {
+      "type": "text",
+      "label": "OCR languages",
+      "env_variable": "BILLCRAFT_OCR_LANGUAGES",
+      "required": false,
+      "default": "deu+eng",
+      "hint": "Included Tesseract languages: deu (German) and eng (English). Use deu+eng or eng; the first language leads."
+    }
+  ]
+}

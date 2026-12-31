@@ -43,6 +43,12 @@
       "enabled": false
     },
     {
+      "description": "The Update BillCraft workflow follows BillCraft's releases and test builds",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["eckphi/billcraft"],
+      "enabled": false
+    },
+    {
       "description": "Exclude old Hermes date-based tags, which sort above the current semantic releases",
       "matchDatasources": [
         "docker"
