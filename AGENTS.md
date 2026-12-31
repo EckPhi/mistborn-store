@@ -264,6 +264,8 @@ ERPNext's Enable Banking connector is third-party code that handles bank data. I
 
 The BillCraft connector is pinned the same way as `BILLCRAFT_PLUGINS_COMMIT`.
 
+`billcraft` follows BillCraft's releases and `billcraft-dev` its newest test build from `main`. The `Update BillCraft` workflow changes both and pushes to `main`; Renovate skips the image. BillCraft's CI starts the workflow with the secret `MISTBORN_STORE_TOKEN` in EckPhi/billcraft, a fine-grained token for this repository with read and write access to Actions. Without it, the hourly schedule finds the builds. When you change one app's Compose file or `form_fields`, check whether the other needs the same change.
+
 The Rex app downloads a pinned Rex release, and Renovate does not update the app. To update it, read `https://blob.superlogical.com/api/releases/rex/stable`, then change `REX_COMMIT` and both SHA-256 values in `apps/rex/docker-compose.yml` together with `version` in `config.json`. Refresh the Codex, Claude Code and Node pins at the same time.
 
 The `odoo-addons` service stages Odoo Community addons from the commits in `STORE_ADDONS` in `apps/odoo-community/docker-compose.yml`. `ODOO_20_CHANGES` ports the Enable Banking module to Odoo 20 and fails loudly when a replaced text is missing. Drop it once upstream supports Odoo 20. The pins, module lists, and patches identify a cached release. Restart Odoo once staging is ready to load the new code. Run module upgrades in Odoo when an installed module requires a database update.

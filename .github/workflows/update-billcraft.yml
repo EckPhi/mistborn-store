@@ -1,0 +1,52 @@
+name: Update BillCraft
+
+# BillCraft's CI starts this after it published a release or a test build. The schedule finds
+# builds that did not start it, for example because the token for that is missing or expired.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-billcraft
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - name: Look for new BillCraft builds
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/EckPhi/billcraft/releases?per_page=100' > "$RUNNER_TEMP/releases.json"
+          bun scripts/update-billcraft.ts "$RUNNER_TEMP/releases.json" | tee "$RUNNER_TEMP/updates"
+          echo "updates=$(paste -sd, "$RUNNER_TEMP/updates" | sed 's/,/, /g')" >> "$GITHUB_OUTPUT"
+
+      - name: Check the store
+        if: steps.update.outputs.updates != ''
+        run: |
+          bun run lint:ci
+          bun test ./__tests__/apps.test.ts ./__tests__/compose.test.ts ./__tests__/update-billcraft.test.ts
+
+      - name: Publish the update
+        if: steps.update.outputs.updates != ''
+        env:
+          UPDATES: ${{ steps.update.outputs.updates }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/billcraft apps/billcraft-dev
+          git commit -m "chore(billcraft): update to $UPDATES"
+          # Another workflow can push at the same time.
+          git pull --rebase origin main
+          git push origin HEAD:main
