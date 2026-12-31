@@ -56,7 +56,8 @@ Install it under **Apps** like the addons above. The
 describes the account that BillCraft needs.
 
 **Vendors → BillCraft** uploads PDFs to BillCraft and shows what is open there, from
-BillCraft 2.14.0 on. It also suggests vendor bills for outgoing bank bookings.
+BillCraft 2.14.0 on. It also suggests vendor bills for outgoing bank bookings,
+and links bills that both sides already have.
 
 After an update of this app that contains a new version of the connector, select
 **Upgrade** for it under **Apps** right away. Until then, saving vendor bills and
