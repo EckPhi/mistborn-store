@@ -11,6 +11,15 @@ import sys
 import time
 from pathlib import Path
 
+
+def stop(*_):
+    """This is the container's first process, which gets no default handling of signals."""
+    raise SystemExit("Stopped")
+
+
+# The imports below take a moment.
+signal.signal(signal.SIGTERM, stop)
+
 import psycopg2
 from odoo import release
 from odoo.modules.module import adapt_version
@@ -25,11 +34,6 @@ CONFIG = "/tmp/runtipi-odoo.conf"
 
 def log(message):
     print(f"[store] {message}", flush=True)
-
-
-def stop(*_):
-    """This is the container's first process, which gets no default handling of signals."""
-    raise SystemExit("Stopped")
 
 
 def become_odoo():
@@ -169,7 +173,6 @@ def upgrade_addons():
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGTERM, stop)
     become_odoo()
     write_config()
     # With arguments, this is a manual command such as --update.

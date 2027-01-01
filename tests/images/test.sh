@@ -53,7 +53,7 @@ test_odoo_community() {
   sql "UPDATE ir_module_module SET latest_version = '20.0.0.0.1' WHERE name = 'billcraft_connector'"
   start "$new"
   wait_for 300 odoo localhost:8069/web/health
-  compose logs odoo | grep -F "[store] Upgraded billcraft_connector" || fail "the addon was not upgraded at start"
+  compose logs odoo | grep -E "\[store\] Upgraded .*billcraft_connector" || fail "the addon was not upgraded at start"
   compose logs odoo | grep -q "UPGRADE FAILED" && fail "an addon was not upgraded"
   [ "$(sql "SELECT count(*) FROM res_partner WHERE name = 'Kept vendor'")" = 1 ] || fail "the vendor is gone"
   [ "$(sql "SELECT count(*) FROM ir_module_module WHERE state LIKE 'to %'")" = 0 ] || fail "an addon is half upgraded"
