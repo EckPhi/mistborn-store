@@ -14,6 +14,12 @@ The image includes Chromium for website integrations, a live browser for interac
 
 An optional **Upload API token** enables bearer-token authentication for automated PDF uploads. Leave it empty if you do not need token-based uploads. OCR defaults to German and English (`deu+eng`); `eng` selects English only. These languages are included in the image.
 
+## Signing in from BillCraft 2.16.0
+
+The **Web password** only creates the first administrator. Open BillCraft, enter it, choose your own name and password, and set up a passkey or codes from an authenticator app. From then on you sign in with your name. An installation that used only the web password asks for this once, after the update.
+
+If no administrator can sign in any more, turn on **Rescue: let the web password add an administrator** in the app settings and restart the app. Leave the name empty, enter the web password and create another administrator. Under **Settings → People**, choose **Lost device** for the others, then turn the setting off again.
+
 ## Storage and backups
 
 Invoices, the SQLite database, settings, plugins, and browser sessions persist under `${APP_DATA_DIR}/data`, mounted at `/data`. The permissions helper prepares this directory for BillCraft's UID/GID 1000 on every start. No external database is required.
