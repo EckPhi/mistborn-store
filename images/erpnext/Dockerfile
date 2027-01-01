@@ -6,7 +6,7 @@ LABEL org.opencontainers.image.source="https://github.com/EckPhi/mistborn-store"
     org.opencontainers.image.url="https://github.com/EckPhi/mistborn-store" \
     org.opencontainers.image.description="Unofficial ERPNext image of Mistborn Store with bank and BillCraft connectors"
 ARG ENABLE_BANKING_COMMIT=3202ab039d13f87535fbaf51ba4b39a6e0bff324
-ARG BILLCRAFT_COMMIT=e4c1b3cf860686801007e249c6efe0aef95d16ca
+ARG BILLCRAFT_COMMIT=fe2e84bd5e10b94afdce85442dd4c6ecdd8ab54b
 ADD --chown=frappe:root https://github.com/david-loe/enable_banking.git#${ENABLE_BANKING_COMMIT} apps/enable_banking
 ADD --chown=frappe:root https://github.com/EckPhi/billcraft-plugins.git#${BILLCRAFT_COMMIT}:server/erpnext apps/billcraft_connector
 # Both connectors are pure Python, and ERPNext already ships what they need.
