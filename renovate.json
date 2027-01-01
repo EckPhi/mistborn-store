@@ -10,7 +10,8 @@
     "renovate"
   ],
   "enabledManagers": [
-    "custom.regex"
+    "custom.regex",
+    "npm"
   ],
   "automergeStrategy": "rebase",
   "customManagers": [
@@ -48,8 +49,23 @@
   "packageRules": [
     {
       "description": "Built from images/ in this repository; scripts/erp-images.ts keeps the apps on them",
-      "matchPackageNames": ["ghcr.io/eckphi/erpnext", "ghcr.io/eckphi/odoo-community"],
+      "matchPackageNames": ["ghcr.io/eckphi/erpnext", "ghcr.io/eckphi/odoo-community", "ghcr.io/eckphi/ai-workspace"],
       "enabled": false
+    },
+    {
+      "description": "npm updates are only wanted for the agents and tools of the AI Workspace image",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["!images/ai-workspace/**"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request a week for the whole image. The wait gives a hijacked release time to be noticed",
+      "matchFileNames": ["images/ai-workspace/**"],
+      "groupName": "AI Workspace",
+      "schedule": ["* 0-6 * * 1"],
+      "minimumReleaseAge": "4 days",
+      "separateMajorMinor": false,
+      "addLabels": ["ai-workspace-review"]
     },
     {
       "description": "Pin all Coder runtime roles together from the Coder Platform release",

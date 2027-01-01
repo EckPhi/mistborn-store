@@ -1,0 +1,2 @@
+# HAPI_HOME shows that the environment is there already. Loading it again would undo an activated virtualenv.
+[ -z "${HAPI_HOME:-}" ] && [ -r /run/ai-workspace/environment.sh ] && . /run/ai-workspace/environment.sh

@@ -1,0 +1,249 @@
+{
+  "name": "AI Workspace",
+  "id": "ai-workspace",
+  "available": true,
+  "short_desc": "Coding agents in one isolated container, reached over SSH, Herdr, Rex and HAPI",
+  "author": "EckPhi",
+  "port": 8110,
+  "categories": [
+    "development",
+    "ai",
+    "security"
+  ],
+  "description": "One container for command-line coding agents, kept away from your own computers. Agents sign in with their own subscriptions. Sessions keep running while you are away, and you reach them from a terminal, desktop, browser or phone over Tailscale.",
+  "tipi_version": 1,
+  "version": "0.1.0-d9346908",
+  "source": "https://github.com/EckPhi/mistborn-store/tree/main/images/ai-workspace",
+  "exposable": false,
+  "no_gui": true,
+  "dynamic_config": true,
+  "min_tipi_version": "4.10.1",
+  "supported_architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "form_fields": [
+    {
+      "type": "text",
+      "label": "SSH public keys",
+      "env_variable": "AIW_SSH_KEYS",
+      "required": true,
+      "hint": "The public keys of your devices, separated by commas. Use Ed25519 or RSA keys: backups are encrypted to them. Passwords are never accepted.",
+      "placeholder": "ssh-ed25519 AAAA... laptop, ssh-ed25519 AAAA... phone"
+    },
+    {
+      "type": "text",
+      "label": "Agents",
+      "env_variable": "AIW_AGENTS",
+      "required": false,
+      "hint": "Which agents get a command: claude, codex, opencode, vibe, pi, omp, gemini.",
+      "default": "claude,codex,opencode,vibe,pi,omp"
+    },
+    {
+      "type": "boolean",
+      "label": "SSH",
+      "env_variable": "AIW_SSH",
+      "required": false,
+      "hint": "The way in for terminals, Herdr, Sheprd and Rex.",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "label": "Herdr Core",
+      "env_variable": "AIW_HERDR",
+      "required": false,
+      "hint": "Long-lived terminals for the Herdr and Sheprd clients, over SSH.",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "label": "Rex Server",
+      "env_variable": "AIW_REX",
+      "required": false,
+      "hint": "Long-lived sessions for the Rex clients, over SSH. Proprietary; downloaded from Superlogical on the first start.",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "label": "HAPI",
+      "env_variable": "AIW_HAPI",
+      "required": false,
+      "hint": "Web page for phone and browser. Needs the access token below.",
+      "default": true
+    },
+    {
+      "type": "random",
+      "label": "HAPI access token",
+      "env_variable": "AIW_HAPI_TOKEN",
+      "required": false,
+      "hint": "Signs you in to HAPI. Whoever has it controls the agents.",
+      "min": 40
+    },
+    {
+      "type": "text",
+      "label": "HAPI address",
+      "env_variable": "AIW_HAPI_URL",
+      "required": false,
+      "hint": "The HTTPS address you open HAPI at, if you publish it with Tailscale Serve.",
+      "placeholder": "https://server.tailnet-name.ts.net:8443"
+    },
+    {
+      "type": "number",
+      "label": "HAPI port",
+      "env_variable": "AIW_HAPI_PORT",
+      "required": false,
+      "hint": "Port on the server for HAPI.",
+      "default": "8111",
+      "min": 1024,
+      "max": 65535
+    },
+    {
+      "type": "text",
+      "label": "Listen address",
+      "env_variable": "AIW_BIND",
+      "required": false,
+      "hint": "Keep 127.0.0.1 and let Tailscale forward to it. Any other address can open the ports past the server's firewall.",
+      "default": "127.0.0.1",
+      "options": [
+        {
+          "label": "This server only (recommended)",
+          "value": "127.0.0.1"
+        },
+        {
+          "label": "Every network, including the internet",
+          "value": "0.0.0.0"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Outbound connections",
+      "env_variable": "AIW_OUTBOUND",
+      "required": false,
+      "hint": "Private networks, Tailscale devices and cloud metadata are blocked in both cases.",
+      "default": "internet",
+      "options": [
+        {
+          "label": "The whole internet",
+          "value": "internet"
+        },
+        {
+          "label": "Only SSH, HTTP and HTTPS",
+          "value": "web"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Private addresses to allow",
+      "env_variable": "AIW_ALLOW_PRIVATE",
+      "required": false,
+      "hint": "Exceptions, such as 192.168.1.20:5432. Every agent can then reach them.",
+      "placeholder": "192.168.1.20:5432, 10.0.0.0/24"
+    },
+    {
+      "type": "text",
+      "label": "Public addresses to block",
+      "env_variable": "AIW_BLOCK",
+      "required": false,
+      "hint": "Enter the public addresses of this server, so that agents cannot reach its other services that way.",
+      "placeholder": "203.0.113.10, 2001:db8::10"
+    },
+    {
+      "type": "boolean",
+      "label": "Allow API billing",
+      "env_variable": "AIW_API_BILLING",
+      "required": false,
+      "hint": "Off: Claude Code and Codex accept a subscription sign-in only, so they cannot fall back to paid API use.",
+      "default": false
+    },
+    {
+      "type": "text",
+      "label": "Agent versions",
+      "env_variable": "AIW_UPDATES",
+      "required": false,
+      "hint": "The app brings tested versions. Others are installed with the ai-workspace command and never by themselves.",
+      "default": "pinned",
+      "options": [
+        {
+          "label": "The app's versions only",
+          "value": "pinned"
+        },
+        {
+          "label": "I may install others",
+          "value": "allowed"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Shell",
+      "env_variable": "AIW_SHELL",
+      "required": false,
+      "hint": "The shell of SSH sessions.",
+      "default": "bash",
+      "options": [
+        {
+          "label": "Bash",
+          "value": "bash"
+        },
+        {
+          "label": "Zsh",
+          "value": "zsh"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Extra tools",
+      "env_variable": "AIW_TOOLS",
+      "required": false,
+      "hint": "Installed with mise on start, such as python@3.13 or java@25.",
+      "placeholder": "python@3.13, java@25"
+    },
+    {
+      "type": "text",
+      "label": "Git name",
+      "env_variable": "AIW_GIT_NAME",
+      "required": false,
+      "hint": "The author of commits. Set again on every start."
+    },
+    {
+      "type": "text",
+      "label": "Git email",
+      "env_variable": "AIW_GIT_EMAIL",
+      "required": false,
+      "hint": "The author of commits. Set again on every start."
+    },
+    {
+      "type": "boolean",
+      "label": "Daily encrypted backup",
+      "env_variable": "AIW_BACKUP",
+      "required": false,
+      "hint": "Writes an archive only your SSH key opens into the app's data folder. Keeps the last two.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "label": "Memory limit",
+      "env_variable": "AIW_MEMORY",
+      "required": false,
+      "hint": "The most memory the whole workspace may use.",
+      "default": "8g",
+      "regex": "^[1-9][0-9]*[mg]$",
+      "pattern_error": "Enter a number followed by m or g, such as 8g"
+    },
+    {
+      "type": "text",
+      "label": "CPU limit",
+      "env_variable": "AIW_CPUS",
+      "required": false,
+      "hint": "The number of CPU cores the workspace may use. 0 means no limit.",
+      "default": "0",
+      "regex": "^[0-9]+(\\.[0-9]+)?$",
+      "pattern_error": "Enter a number, such as 4 or 1.5"
+    }
+  ],
+  "created_at": 1798821971266,
+  "updated_at": 1798832020367
+}

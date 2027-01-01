@@ -1,0 +1,7 @@
+{
+  "name": "aiw-gemini",
+  "private": true,
+  "dependencies": {
+    "@google/gemini-cli": "0.74.1"
+  }
+}
