@@ -1,6 +1,5 @@
 """Container entrypoint. Runs as root, prepares /run, gives up privileges, and becomes supervisord."""
 
-import base64
 import hashlib
 import json
 import os
@@ -33,17 +32,19 @@ def ssh_keys(text):
     """Public keys from a one-line setting. Options such as command="..." are not accepted."""
     keys = []
     for match in KEY.findall(text):
-        kind, blob = match.split()
-        data = base64.b64decode(blob + "=" * (-len(blob) % 4))
-        # The blob repeats the key type, which catches a truncated or mixed-up paste.
-        if data[4 : 4 + len(kind)] == kind.encode() and f"{kind} {blob}" not in keys:
-            keys.append(f"{kind} {blob}")
+        key = " ".join(match.split())
+        # A key that was cut off or mixed up while pasting must not take the others with it.
+        if subprocess.run(["/usr/bin/ssh-keygen", "-lf", "-"], input=key, text=True, capture_output=True).returncode != 0:
+            log(f"ignoring a damaged SSH public key: {key[:24]}...{key[-8:]}")
+        elif key not in keys:
+            keys.append(key)
     return keys
 
 
 def as_dev(arguments, env, **options):
+    # subprocess searches the PATH in env, which starts with folders of dev. As root, only absolute paths.
     return subprocess.run(
-        ["setpriv", f"--reuid={common.USER}", f"--regid={common.USER}", "--init-groups", "--inh-caps=-all", *arguments],
+        ["/usr/bin/setpriv", f"--reuid={common.USER}", f"--regid={common.USER}", "--init-groups", "--inh-caps=-all", *arguments],
         env=env, **options,
     )
 
@@ -293,21 +294,31 @@ def main():
     write_policy(common.flag("AIW_API_BILLING", False))
     write_ssh(keys, env)
     write_shell_profile(env)
-    write_supervisor(services, env, setting("AIW_HAPI_URL").rstrip("/"))
-    common.write(
-        common.RUN / "settings.json",
-        json.dumps({
-            "agents": [name for name in agents if name in ready], "services": sorted(services), "updates": updates, "shell": Path(shell).name,
-            "tools": tools.replace(",", " ").split(),
-        }),
-    )
+
+    def write_settings():
+        common.write(
+            common.RUN / "settings.json",
+            json.dumps({
+                "agents": [name for name in agents if name in ready], "services": sorted(services), "updates": updates, "shell": Path(shell).name,
+                "tools": tools.replace(",", " ").split(),
+            }),
+        )
+
+    write_settings()
+    # From here on, programs run as dev, so the privileges go first.
+    confinement.confine()
     personal = {"git_name": setting("AIW_GIT_NAME"), "git_email": setting("AIW_GIT_EMAIL"), "hapi_token": token}
-    as_dev(["/usr/local/bin/ai-workspace", "internal", "prepare"], env, input=json.dumps(personal), text=True, check=True)
+    # Whatever is wrong in the home folder, SSH must start: it is the way in to repair it.
+    prepared = as_dev(["/usr/local/bin/ai-workspace", "internal", "prepare"], env, input=json.dumps(personal), text=True)
+    if prepared.returncode != 0 and "hapi" in services:
+        log("the HAPI token could not be saved; not starting HAPI")  # It would print a token of its own into the logs.
+        services.discard("hapi")
+        write_settings()
+    write_supervisor(services, env, setting("AIW_HAPI_URL").rstrip("/"))
 
     log(f"starting {', '.join(sorted(services)) or 'nothing'}; agents: {', '.join(name for name in agents if name in ready) or 'none'}")
     sys.stdout.flush()
     os.chdir("/")
-    confinement.confine()
     os.execve("/usr/bin/supervisord", ["supervisord", "-c", str(common.RUN / "supervisord.conf")],
               {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "TZ": env["TZ"]})
 

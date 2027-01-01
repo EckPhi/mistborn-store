@@ -62,7 +62,7 @@ RUN userdel -r node && groupadd -g 1000 dev && useradd -m -u 1000 -g 1000 -s /bi
   && mkdir -p /home/dev/projects /var/lib/ai-workspace /backups /etc/claude-code /run/sshd \
   && chown dev:dev /home/dev/projects /backups && chmod 700 /home/dev \
   && ln -s /run/ai-workspace/etc/claude-managed-settings.json /etc/claude-code/managed-settings.json \
-  && mkdir -p /etc/codex && ln -s /run/ai-workspace/etc/codex.toml /etc/codex/config.toml \
+  && mkdir -p /etc/codex && ln -s /run/ai-workspace/etc/codex.toml /etc/codex/managed_config.toml \
   && rm -f /etc/machine-id && ln -s /run/ai-workspace/machine-id /etc/machine-id \
   && chmod 755 /usr/local/bin/ai-workspace \
   && python3 -m compileall -q /usr/local/lib/ai-workspace
@@ -71,5 +71,5 @@ ENV RUSTUP_HOME=/usr/local/rustup LANG=C.UTF-8
 EXPOSE 2222 3006
 VOLUME ["/home/dev", "/home/dev/projects", "/var/lib/ai-workspace"]
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5m --retries=3 \
-  CMD ["setpriv", "--reuid=dev", "--regid=dev", "--init-groups", "ai-workspace", "health"]
-ENTRYPOINT ["python3", "-I", "/usr/local/lib/ai-workspace/init.py"]
+  CMD ["/usr/local/bin/ai-workspace", "health"]
+ENTRYPOINT ["/usr/bin/python3", "-I", "/usr/local/lib/ai-workspace/init.py"]

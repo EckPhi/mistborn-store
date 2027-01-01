@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths: &paths
       - images/**
+      - "!images/ai-workspace/**"
       - apps/erpnext/docker-compose.yml
       - apps/odoo-community/docker-compose.yml
       - scripts/erp-images.ts

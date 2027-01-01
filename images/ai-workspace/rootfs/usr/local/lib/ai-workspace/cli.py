@@ -19,9 +19,13 @@ import common  # noqa: E402
 import mcp  # noqa: E402
 
 SECRET = re.compile(
-    r"(sk-[A-Za-z0-9_-]{8,}|gh[opsu]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{16,}|AKIA[A-Z0-9]{16}|AIza[\w-]{30,}"
+    r"((?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{8,}|gh[opsu]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{16,}|AKIA[A-Z0-9]{16}|AIza[\w-]{30,}"
     r"|eyJ[\w-]{10,}\.[\w-]{10,}[\w.-]*|xox[abpr]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i:bearer)\s+[\w.~+/=-]{16,})"
 )
+
+
+# In the folder of an agent that the user installed: the app's version at that time.
+REPLACED = ".replaced-version"
 
 
 class Problem(Exception):
@@ -118,14 +122,15 @@ def agents_list(args):
         on = name in enabled
         version = agent_version(name) + (" (yours)" if own_version(name) else "")
         rows.append([name, agent["name"], version, states[name] if on else "off"] + ([latest.get(name, "-")] if args.check else []))
-    rows += [[name, item["package"], item.get("version", "?"), "-"] + (["-"] if args.check else []) for name, item in custom_agents().items()]
+    rows += [[name, item["package"], item.get("version", "?") if (common.USER_AGENTS / name).exists() else "install it again", "-"] + (["-"] if args.check else []) for name, item in custom_agents().items()]
     table(rows)
     for name in enabled:
         if "note" in common.AGENTS[name]:
             print(f"\n{name}: {common.AGENTS[name]['note']}")
 
 
-def npm_install(name, package, version):
+def npm_install(name, packages, needed):
+    """Installs into a new folder, and replaces the old one only if the files in needed(folder) exist."""
     if settings()["updates"] != "allowed":
         raise Problem('agents stay on the tested versions. To change that, set "Agent versions" to "I may install others" in Runtipi.')
     target = common.USER_AGENTS / name
@@ -133,8 +138,12 @@ def npm_install(name, package, version):
     shutil.rmtree(fresh, ignore_errors=True)
     fresh.mkdir(parents=True)
     common.write(fresh / "package.json", '{"private": true}\n')
-    print(f"Installing {package}@{version}. Install scripts are not run.")
-    subprocess.run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", "--save-exact", "--prefix", fresh, f"{package}@{version}"], check=True)
+    print(f"Installing {packages[0]}. Install scripts are not run.")
+    subprocess.run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund", "--save-exact", "--prefix", fresh, *packages], check=True)
+    missing = [str(file.relative_to(fresh)) for file in needed(fresh) if not file.exists()]
+    if missing:
+        shutil.rmtree(fresh)
+        raise Problem(f"{packages[0]} does not contain {', '.join(missing)}; nothing was changed")
     shutil.rmtree(target, ignore_errors=True)
     fresh.rename(target)
     return target
@@ -149,7 +158,11 @@ def agents_update(args):
         return
     if "npm" not in agent:
         raise Problem(f"{args.agent} is updated together with the app")
-    target = npm_install(args.agent, agent["npm"], args.version)
+    # Some agents need more than their own package, such as the Bun that runs Oh My Pi.
+    pinned = json.loads((common.IMAGE / "agents" / args.agent / "package.json").read_text())["dependencies"]
+    others = [f"{package}@{version}" for package, version in pinned.items() if package != agent["npm"]]
+    target = npm_install(args.agent, [f"{agent['npm']}@{args.version}", *others], lambda folder: common.executables(args.agent, folder))
+    common.write(target / REPLACED, common.pinned_version(args.agent))
     common.write(common.USER_BIN / args.agent, common.launcher(args.agent, target), 0o755)
     print(f"{args.agent} is now {own_version(args.agent)}. Running sessions keep the old version until you restart them.")
 
@@ -157,12 +170,12 @@ def agents_update(args):
 def agents_install(args):
     if args.command in common.CATALOG["agents"] or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.command):
         raise Problem(f"{args.command} cannot be used as a name here")
-    target = npm_install(args.command, args.package, args.version)
-    binary = target / "node_modules/.bin" / (args.bin or args.command)
-    if not binary.exists():
-        shutil.rmtree(target)
-        raise Problem(f"{args.package} has no command called {args.bin or args.command}; name it with --bin")
-    common.write(common.USER_BIN / args.command, f'#!/bin/sh\nexec "{binary}" "$@"\n', 0o755)
+    binary = Path("node_modules/.bin") / (args.bin or args.command)
+    try:
+        target = npm_install(args.command, [f"{args.package}@{args.version}"], lambda folder: [folder / binary])
+    except Problem as problem:
+        raise Problem(f"{problem}. If its command has another name, add --bin") from None
+    common.write(common.USER_BIN / args.command, f'#!/bin/sh\nexec "{target / binary}" "$@"\n', 0o755)
     known = custom_agents()
     known[args.command] = {"package": args.package, "version": common.lockfile_version(target, args.package)}
     common.write(common.CONFIG / "custom-agents.json", json.dumps(known, indent=2) + "\n")
@@ -306,16 +319,6 @@ def status(args):
     table(resources())
 
 
-def reachable(address, port):
-    try:
-        with socket.create_connection((address, port), timeout=3):
-            return "open"
-    except (ConnectionRefusedError, ConnectionResetError):
-        return "refused"
-    except OSError as error:
-        return f"blocked ({error.strerror or 'no answer'})"
-
-
 def refused_by_rules(address):
     """A UDP connect sends nothing, but sending does, and the outbound rules answer that at once."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -402,6 +405,17 @@ def git(*arguments, **options):
     return subprocess.run(["git", "-C", str(common.SHARED), *arguments], check=True, **options)
 
 
+def credentials(diff):
+    """The files in which a diff adds something that looks like a credential."""
+    found, file = [], ""
+    for line in diff.splitlines():
+        if line.startswith(("+++ b/", '+++ "b/')):
+            file = line[4:].strip('"').removeprefix("b/")
+        elif line.startswith("+") and SECRET.search(line) and file not in found:
+            found.append(file)
+    return found
+
+
 def sync(args):
     """Git synchronisation of the shared folder: instructions, skills and the MCP list, never credentials."""
     if args.repository:
@@ -414,18 +428,22 @@ def sync(args):
                 mcp.SOURCE.unlink()  # The one from the repository takes its place.
     if not (common.SHARED / ".git").exists():
         raise Problem("no repository yet: ai-workspace sync git@github.com:you/ai-config.git")
+    if git("ls-files", "--unmerged", capture_output=True, text=True).stdout:
+        raise Problem(f"resolve the conflict in {common.SHARED}, add and commit the files, and run this again")
+    mcp.servers()  # A broken list must not reach the other machines.
     git("add", "--all")
     staged = git("diff", "--cached", "--no-color", "--unified=0", capture_output=True, text=True).stdout
-    if any(SECRET.search(line) for line in staged.splitlines() if line.startswith("+")):
+    found = credentials(staged)
+    if found:
         git("reset", "--quiet")
-        raise Problem("something that looks like a credential is in the shared folder; nothing was committed")
-    if staged or git("status", "--porcelain", capture_output=True, text=True).stdout:
+        raise Problem(f"something that looks like a credential is in {', '.join(found)}; nothing was committed")
+    if staged or (common.SHARED / ".git/MERGE_HEAD").exists() or git("status", "--porcelain", capture_output=True, text=True).stdout:
         git("commit", "--quiet", "--message", "Update AI Workspace configuration")
     if git("ls-remote", "--heads", "origin", "main", capture_output=True, text=True).stdout:
         git("fetch", "--quiet", "origin", "main")
         merged = subprocess.run(["git", "-C", str(common.SHARED), "merge", "--quiet", "--no-edit", "--allow-unrelated-histories", "origin/main"])
         if merged.returncode != 0:
-            raise Problem(f"resolve the conflict in {common.SHARED}, commit, and run this again")
+            raise Problem(f"resolve the conflict in {common.SHARED}, add and commit the files, and run this again")
     git("push", "--quiet", "--set-upstream", "origin", "HEAD:main")
     mcp_sync(args)
 
@@ -452,9 +470,24 @@ def restore_command(_args):
 
 
 def prepare():
-    """Runs as the unprivileged user on every start, before the services."""
+    """Runs as the unprivileged user on every start, before the services.
+
+    Agents and the user can leave anything in the home folder, and the disk can be full. So each step
+    stands alone, and only a missing HAPI token is reported to the entrypoint.
+    """
     personal = json.load(sys.stdin)
     os.umask(0o077)
+    failed = []
+    for step in (prepare_folders, prepare_git, prepare_hapi, prepare_shell, prepare_agents, prepare_mcp):
+        try:
+            step(personal)
+        except Exception as error:  # Nothing here is worth a workspace that cannot be reached.
+            failed.append(step)
+            print(f"ai-workspace: {step.__name__.replace('_', ' ')} failed: {redact(str(error))}", flush=True)
+    sys.exit(1 if prepare_hapi in failed else 0)
+
+
+def prepare_folders(_personal):
     for folder in (common.PROJECTS, common.SHARED / "skills", common.USER_BIN, common.HOME / ".hapi"):
         folder.mkdir(parents=True, exist_ok=True)
     (common.HOME / ".hapi").chmod(0o700)
@@ -466,30 +499,51 @@ def prepare():
         link.parent.mkdir(parents=True, exist_ok=True)
         if not link.exists() and not link.is_symlink():
             link.symlink_to(common.SHARED / "skills")
+
+
+def prepare_git(personal):
     for key, value in (("user.name", personal["git_name"]), ("user.email", personal["git_email"])):
         if value:
-            subprocess.run(["git", "config", "--global", key, value], check=True)
-    if personal["hapi_token"]:  # The hub prints a token that it generates itself, so it must find one.
-        file = common.HOME / ".hapi/settings.json"
-        try:
-            current = json.loads(file.read_text())
-        except (OSError, ValueError):
-            current = {}
-        if current.get("cliApiToken") != personal["hapi_token"]:
-            common.write(file, json.dumps({**current, "cliApiToken": personal["hapi_token"]}, indent=2) + "\n", 0o600)
-    recommended, mine = Path("/etc/zsh/newuser.zshrc.recommended"), common.HOME / ".zshrc"
-    if settings().get("shell") == "zsh" and not mine.exists() and recommended.exists():  # Otherwise zsh starts with a questionnaire.
-        common.write(mine, recommended.read_text())
-    # An app update can bring a newer agent than the one installed by hand.
-    for name in common.AGENTS:
-        version = own_version(name)
-        if version and common.version_key(version) <= common.version_key(common.pinned_version(name)):
-            shutil.rmtree(common.USER_AGENTS / name, ignore_errors=True)
-            (common.USER_BIN / name).unlink(missing_ok=True)
+            subprocess.run(["/usr/bin/git", "config", "--global", key, value], check=True)
+
+
+def prepare_hapi(personal):
+    """The hub prints a token that it generates itself, so it must find one."""
+    if not personal["hapi_token"]:
+        return
+    file = common.HOME / ".hapi/settings.json"
     try:
-        mcp.sync()
-    except mcp.Problem as problem:
-        print(f"ai-workspace: MCP configuration: {problem}", flush=True)
+        current = json.loads(file.read_text())
+    except (OSError, ValueError):
+        current = {}
+    if not isinstance(current, dict):
+        current = {}
+    if current.get("cliApiToken") != personal["hapi_token"]:
+        common.write(file, json.dumps({**current, "cliApiToken": personal["hapi_token"]}, indent=2) + "\n", 0o600)
+
+
+def prepare_shell(_personal):
+    """Without a .zshrc, zsh starts with a questionnaire."""
+    recommended, mine = Path("/etc/zsh/newuser.zshrc.recommended"), common.HOME / ".zshrc"
+    if settings().get("shell") == "zsh" and not mine.exists() and recommended.exists():
+        common.write(mine, recommended.read_text())
+
+
+def prepare_agents(_personal):
+    """An app update can bring a newer agent than the one installed by hand."""
+    for name in common.AGENTS:
+        version, pinned = own_version(name), common.pinned_version(name)
+        if not version or common.version_key(version) > common.version_key(pinned):
+            continue
+        replaced = common.USER_AGENTS / name / REPLACED
+        if replaced.exists() and replaced.read_text() == pinned:
+            continue  # An older version, chosen on purpose while the app had this one.
+        shutil.rmtree(common.USER_AGENTS / name, ignore_errors=True)
+        (common.USER_BIN / name).unlink(missing_ok=True)
+
+
+def prepare_mcp(_personal):
+    mcp.sync()
 
 
 def install_tools():
@@ -549,10 +603,15 @@ def parser():
 def main():
     args = parser().parse_args()
     if os.getuid() == 0:
-        # "docker exec" starts as root. Nothing here needs that.
+        # "docker exec" and the health check start as root, outside the entrypoint's filter and with
+        # the container's settings in the environment. Agents could read or take over such a process
+        # once it runs as their user, so it gets the filter and a clean environment first.
+        import confinement
+
+        confinement.syscall_filter().load()
         env = common.session_env(os.environ.get("TZ", "UTC"), "/bin/bash")
         os.execve("/usr/bin/setpriv", ["setpriv", f"--reuid={common.USER}", f"--regid={common.USER}", "--init-groups", "--bounding-set=-all",
-                                       "env", f"--chdir={common.HOME}", "/usr/local/bin/ai-workspace", *sys.argv[1:]], env)
+                                       "/usr/bin/env", f"--chdir={common.HOME}", "/usr/local/bin/ai-workspace", *sys.argv[1:]], env)
     try:
         args.handler(args)
     except (Problem, mcp.Problem, backup.Problem) as problem:

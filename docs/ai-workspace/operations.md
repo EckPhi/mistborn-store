@@ -13,7 +13,7 @@ Logs are in Runtipi. Services restart by themselves; restart the app to apply se
 
 ## Backup and restore
 
-Once a day, and with `ai-workspace backup`, the workspace writes an archive of the home folder, sign-ins and projects included, to `backups/` in the app's data folder. Runtipi's own backup picks it up from there. It keeps the last two. Folders that can be rebuilt, such as `node_modules` and caches, are left out.
+Once a day, and with `ai-workspace backup`, the workspace writes an archive of the home folder, sign-ins and projects included, to `backups/` in the app's data folder. Runtipi's own backup picks it up from there. It keeps the last two. Folders that can be rebuilt, such as `node_modules` and caches, are left out. So are agents you installed yourself: install them again after a restore on a new server.
 
 The archive is encrypted with [age](https://age-encryption.org) to your SSH public keys. Neither the server nor an agent can open it, and nobody can without one of your private keys.
 
@@ -29,7 +29,7 @@ To restore, on your computer:
 age -d -i ~/.ssh/id_ed25519 workspace.tar.gz.age | ssh ai ai-workspace restore
 ```
 
-Then restart the app. Restoring replaces files that are in the archive and keeps the others. The SSH host key is not in the archive, so a new server shows a new fingerprint.
+Then restart the app. Restoring replaces files that are in the archive and keeps the others. A folder that stands where the archive has a file is renamed to `NAME.before-restore-...`. The SSH host key is not in the archive, so a new server shows a new fingerprint.
 
 **Uninstalling or resetting the app in Runtipi deletes everything**: projects, sign-ins and sessions. Download a backup first. Updating and stopping keep everything.
 
@@ -45,7 +45,7 @@ ai-workspace agents update codex --reset            # back to the app's version
 ai-workspace agents install NAME NPM-PACKAGE        # an agent the app does not have
 ```
 
-It runs no install scripts. An app update that brings a newer version replaces yours.
+It runs no install scripts. An app update that brings the same or a newer version replaces yours.
 
 ## MCP servers
 
@@ -72,7 +72,7 @@ All agents share one list, `~/.config/ai-workspace/shared/mcp.json`:
 Secrets go into `~/.config/ai-workspace/secrets.env` as `DOCS_TOKEN=...`. Then run `ai-workspace mcp sync`.
 
 - A server reaches only the agents it names.
-- A local server starts in a sandbox with an empty home folder. It gets only its own variables and the folders in `paths`, read-only unless you add `:rw`. It does have internet access. `"sandbox": false` turns that off for one server.
+- A local server starts in a sandbox with an empty home folder. It gets only its own variables and the folders in `paths`, read-only unless you add `:rw`. It does have internet access, and it reaches the workspace's own local services ([what that means](security.md#what-this-protects)). `"sandbox": false` turns that off for one server.
 - A remote server's token is written into the configuration of the agents it names, because they make the connection.
 - Servers you add with an agent's own command stay as they are.
 
@@ -93,6 +93,8 @@ Secrets go into `~/.config/ai-workspace/secrets.env` as `DOCS_TOKEN=...`. Then r
 **An agent cannot reach a service at home or in Docker.** That is intended. Add the one address and port to **Private addresses to allow**.
 
 **The app stops at the start with "not an address".** One of the outbound settings is wrong. The workspace does not start without its rules.
+
+**An agent reports a wrong MCP list, or Git has no name.** Something in the home folder could not be prepared at the start. The logs name it. SSH starts anyway, so you can repair it and restart the app.
 
 **HAPI shows no machine.** Its runner needs some seconds after a start. Then look for `hapi-runner` in the logs.
 

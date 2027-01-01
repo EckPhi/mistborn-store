@@ -5,6 +5,7 @@
 
 import io
 import json
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -24,13 +25,23 @@ import mcp  # noqa: E402
 ED = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHrhCQoZnuCyb3HqKxdbgTVVNi8f0Ohd7hL7lLJ2GNeO"
 
 
+def new_key(kind, *options):
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(["ssh-keygen", "-q", "-t", kind, *options, "-N", "", "-C", "", "-f", f"{folder}/key"], check=True)
+        return Path(f"{folder}/key.pub").read_text().strip()
+
+
 class Settings(unittest.TestCase):
     def test_keys_are_separated_and_stripped_of_options(self):
-        text = f'command="evil" {ED} me@laptop, {ED} twice, ssh-rsa AAAAB3NzaC1yc2E= phone'
-        self.assertEqual(init.ssh_keys(text), [ED, "ssh-rsa AAAAB3NzaC1yc2E="])
+        other = new_key("ecdsa")
+        text = f'command="evil" {ED} me@laptop, {ED} twice, {other} phone'
+        self.assertEqual(init.ssh_keys(text), [ED, other])
 
     def test_a_truncated_or_private_key_is_refused(self):
         self.assertEqual(init.ssh_keys("ssh-ed25519 AAAA"), [])
+        with mock.patch.object(init, "log"):
+            for end in range(len("ssh-ed25519 ") + 1, len(ED)):
+                self.assertEqual(init.ssh_keys(f"{ED[:end]}, {ED}"), [ED])
         self.assertEqual(init.ssh_keys("-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXk="), [])
 
     def test_unknown_agents_are_left_out(self):
@@ -117,10 +128,25 @@ class Mcp(unittest.TestCase):
             self.servers(one=server)
             with self.assertRaises(mcp.Problem):
                 mcp.servers()
+        for text in ('{"servers": []}', '{"servers": {"one": "x"}}', '{"servers": {"one": {"command": ["x"], "agents": [1]}}}', '[]', '{'):
+            mcp.SOURCE.write_text(text)
+            with self.assertRaises(mcp.Problem):
+                mcp.servers()
         mcp.SECRETS.write_text("KEY=hidden\n")
         mcp.SECRETS.chmod(0o644)
         with self.assertRaises(mcp.Problem):
             mcp.secrets()
+
+
+    def test_one_agent_with_a_broken_file_does_not_stop_the_others(self):
+        common.write(mcp.FILES["claude"][0], "[]")
+        common.write(mcp.FILES["opencode"][0], "{ // mine\n}")
+        self.servers(one={"command": ["x"], "agents": list(common.AGENTS)})
+        with self.assertRaises(mcp.Problem) as raised:
+            mcp.sync()
+        self.assertEqual(len(str(raised.exception).splitlines()), 2)
+        self.assertEqual(mcp.FILES["claude"][0].read_text(), "[]")
+        self.assertIn("one", mcp.FILES["gemini"][0].read_text())
 
 
 class Archive(unittest.TestCase):
@@ -133,8 +159,9 @@ class Archive(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def archive(self, *members):
+    def archive(self, *members, end=True):
         stream = io.BytesIO()
+        members = [*members, *([(backup.END, tarfile.REGTYPE, b"")] if end else [])]
         with tarfile.open(fileobj=stream, mode="w:gz") as tar:
             for name, kind, value in members:
                 info = tarfile.TarInfo(name)
@@ -170,6 +197,26 @@ class Archive(unittest.TestCase):
             self.assertEqual((self.home / "repo").stat().st_mode & 0o777, 0o500)
             (self.home / "repo").chmod(0o700)
 
+    def test_a_cut_off_archive_is_reported(self):
+        whole = self.archive(("dev/one", tarfile.REGTYPE, b"1")).getvalue()
+        for stream in (self.archive(("dev/one", tarfile.REGTYPE, b"1"), end=False), io.BytesIO(whole[:40]), io.BytesIO(b""), io.BytesIO(b"no archive")):
+            with self.assertRaises(backup.Problem):
+                backup.restore(stream)
+
+    def test_a_folder_in_the_place_of_a_file_is_kept(self):
+        (self.home / "one").mkdir()
+        (self.home / "one/newer").write_text("work")
+        self.assertEqual(backup.restore(self.archive(("dev/one", tarfile.REGTYPE, b"1"))), 1)
+        self.assertEqual((self.home / "one").read_bytes(), b"1")
+        self.assertEqual([path.read_text() for path in self.home.glob("one.before-restore-*/newer")], ["work"])
+
+    def test_a_key_that_age_refuses_does_not_end_the_backup(self):
+        keys = self.home / "keys"
+        good = new_key("ed25519")
+        keys.write_text(f"{new_key('rsa', '-b', '1024')}\n{good}\n{new_key('ecdsa')}\n")
+        with mock.patch.object(backup, "KEYS", keys):
+            self.assertEqual(backup.recipients(), [good])
+
     def test_rebuildable_folders_are_skipped(self):
         entry = lambda name: backup.included(tarfile.TarInfo(name))  # noqa: E731
         self.assertIsNone(entry("dev/projects/web/node_modules"))
@@ -185,6 +232,36 @@ class Redaction(unittest.TestCase):
         secrets = ("sk-ant-api03-abcdefgh12345", "ghp_" + "a" * 36, "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abc", "Bearer abcdefghijklmnop1234")
         for secret in secrets:
             self.assertEqual(cli.redact(f"before {secret} after"), "before [redacted] after")
+        for text in ("risk-assessment", "task-management", "desk-research-notes"):
+            self.assertEqual(cli.redact(text), text)
+
+    def test_the_file_with_a_credential_is_named(self):
+        diff = "+++ b/skills/risk-assessment.md\n+the task-management skill\n+++ b/note.md\n+key sk-ant-made-up-0123456789\n"
+        self.assertEqual(cli.credentials(diff), ["note.md"])
+
+
+class Agents(unittest.TestCase):
+    def test_an_older_version_stays_until_the_app_changes_its_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agents, commands = Path(folder) / "agents", Path(folder) / "bin"
+            lock = {"packages": {"node_modules/@openai/codex": {"version": "0.0.1"}}}
+            common.write(agents / "codex/package-lock.json", json.dumps(lock))
+            common.write(commands / "codex", "")
+            with mock.patch.object(common, "USER_AGENTS", agents), mock.patch.object(common, "USER_BIN", commands):
+                common.write(agents / "codex" / cli.REPLACED, common.pinned_version("codex"))
+                cli.prepare_agents({})
+                self.assertTrue((commands / "codex").exists())
+                common.write(agents / "codex" / cli.REPLACED, "0.0.2")
+                cli.prepare_agents({})
+                self.assertFalse((commands / "codex").exists() or (agents / "codex").exists())
+
+    def test_an_update_without_the_agents_program_keeps_the_old_one(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(common, "USER_AGENTS", Path(folder)), \
+                mock.patch.object(cli, "settings", lambda: {"updates": "allowed"}), mock.patch.object(cli.subprocess, "run"):
+            common.write(Path(folder) / "omp/old", "")
+            with self.assertRaises(cli.Problem):
+                cli.npm_install("omp", ["x@1"], lambda target: common.executables("omp", target))
+            self.assertTrue((Path(folder) / "omp/old").exists())
 
 
 unittest.main()

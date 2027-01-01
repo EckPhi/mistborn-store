@@ -106,10 +106,13 @@ def version_key(version):
     return [int(part) if part.isdigit() else -1 for part in version.replace("-", ".").split(".")]
 
 
+def executables(name, directory):
+    """The files that start an agent: itself, or a runtime and its script."""
+    return [Path(part.format(dir=directory, **ARCH_NAMES)) for part in CATALOG["agents"][name]["exec"]]
+
+
 def launcher(name, directory):
-    command = " ".join(
-        shlex.quote(part.format(dir=directory, **ARCH_NAMES)) for part in CATALOG["agents"][name]["exec"]
-    )
+    command = " ".join(shlex.quote(str(part)) for part in executables(name, directory))
     return f'#!/bin/sh\nexec {command} "$@"\n'
 
 

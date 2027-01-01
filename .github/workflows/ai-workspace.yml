@@ -52,12 +52,24 @@ jobs:
           ref=$(bun scripts/erp-images.ts ref ai-workspace)
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker manifest inspect "$ref" > /dev/null 2>&1 && published=true || published=false
+          if problem=$(docker manifest inspect "$ref" 2>&1 > /dev/null); then
+            published=true
+            if ! DOCKER_CONFIG="$RUNNER_TEMP/anonymous" docker manifest inspect "$ref" > /dev/null; then
+              echo "::error::$ref cannot be pulled without a login. Make the package public in its settings on GitHub."
+              exit 1
+            fi
+          elif grep -qiE 'manifest unknown|no such manifest' <<< "$problem"; then
+            published=false
+          else
+            # Not knowing is no reason to build a published image again.
+            echo "::error::Could not look for $ref: $problem"
+            exit 1
+          fi
           echo "published=$published" >> "$GITHUB_OUTPUT"
 
   build:
     needs: ref
-    if: needs.ref.outputs.published == 'false'
+    if: needs.ref.outputs.published == 'false' && github.event_name != 'schedule'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -125,7 +137,12 @@ jobs:
       - name: Join the architectures
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t "$REF" "$REF-amd64" "$REF-arm64"
+          # A pull request and its merge can build the same image at the same time. The first one stays.
+          if docker manifest inspect "$REF" > /dev/null 2>&1; then
+            echo "$REF is published already."
+          else
+            docker buildx imagetools create -t "$REF" "$REF-amd64" "$REF-arm64"
+          fi
       - name: Check that Runtipi can pull it
         run: |
           if ! DOCKER_CONFIG="$RUNNER_TEMP/anonymous" docker manifest inspect "$REF" > /dev/null; then
@@ -135,8 +152,8 @@ jobs:
 
   release:
     needs: [ref, publish]
-    # Also when the pull request published the image already.
-    if: always() && github.event_name == 'push' && needs.ref.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.publish.result)
+    # Also when the pull request published the image already. A failed build skips "publish" as well.
+    if: always() && github.event_name == 'push' && (needs.publish.result == 'success' || needs.ref.outputs.published == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write

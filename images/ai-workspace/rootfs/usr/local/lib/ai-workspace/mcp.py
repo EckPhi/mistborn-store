@@ -22,6 +22,10 @@ EMPTY = '{\n  "servers": {}\n}\n'
 SECRETS = common.CONFIG / "secrets.env"
 OWNED = common.CONFIG / "mcp-generated.json"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+KINDS = (
+    ("url", str, "a text"), ("command", list, 'a list, such as ["npx", "-y", "package"]'), ("agents", list, "a list of names"),
+    ("paths", list, "a list of folders"), ("env", dict, "an object of texts"), ("headers", dict, "an object of texts"),
+)
 VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -54,13 +58,21 @@ def servers():
         listed = json.loads(SOURCE.read_text())["servers"]
     except (ValueError, KeyError, TypeError) as error:
         raise Problem(f"{SOURCE} is not valid: {error}") from error
+    if not isinstance(listed, dict):
+        raise Problem(f"{SOURCE} is not valid: servers must be an object of names and settings")
     for name, server in listed.items():
+        if not isinstance(server, dict):
+            raise Problem(f"{name}: needs an object with a command or a url")
+        for key, kind, text in KINDS:
+            value = server.get(key, kind())
+            if not isinstance(value, kind) or not all(isinstance(item, str) for item in (value.values() if kind is dict else value)):
+                raise Problem(f"{name}: {key} must be {text}")
         if not NAME.fullmatch(name):
             raise Problem(f"not a server name: {name!r}")
         if ("command" in server) == ("url" in server):
             raise Problem(f"{name}: needs either a command (a list) or a url")
-        if "command" in server and not (isinstance(server["command"], list) and server["command"]):
-            raise Problem(f"{name}: command must be a list, such as [\"npx\", \"-y\", \"package\"]")
+        if "command" in server and not server["command"]:
+            raise Problem(f"{name}: command is empty")
         unknown = set(server.get("agents", [])) - set(common.AGENTS)
         if unknown:
             raise Problem(f"{name}: unknown agents {sorted(unknown)}")
@@ -144,15 +156,26 @@ def update_file(agent, entries, previous):
 
 
 def sync():
-    """Writes every agent's configuration. Returns {agent: [server names]}."""
+    """Writes every agent's configuration. Returns {agent: [server names]}. A problem with one agent does not stop the others."""
     listed, known = servers(), secrets()
     owned = json.loads(OWNED.read_text()) if OWNED.exists() else {}
-    result = {}
+    result, problems = {}, []
     for agent in FILES:
-        entries = {name: entry(agent, name, server, known) for name, server in servers_for(agent, listed).items()}
-        update_file(agent, entries, owned.get(agent, []))
-        owned[agent] = result[agent] = sorted(entries)
-        common.write(OWNED, json.dumps(owned, indent=2) + "\n", 0o600)
+        try:
+            entries = {name: entry(agent, name, server, known) for name, server in servers_for(agent, listed).items()}
+            update_file(agent, entries, owned.get(agent, []))
+        except Problem as problem:
+            problems.append(str(problem))
+            continue
+        except (AttributeError, TypeError):
+            problems.append(f"{FILES[agent][0]} has an unexpected structure, so it was left alone")
+            continue
+        result[agent] = sorted(entries)
+        if owned.get(agent) != result[agent]:
+            owned[agent] = result[agent]
+            common.write(OWNED, json.dumps(owned, indent=2) + "\n", 0o600)
+    if problems:
+        raise Problem("\n".join(problems))
     return result
 
 
@@ -160,7 +183,7 @@ def sandbox_arguments(name, server):
     """bubblewrap arguments: a read-only system and an empty home that belongs to this server alone."""
     private = common.HOME / ".local/state/ai-workspace/mcp" / name
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
-    arguments = ["bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--unshare-ipc",
+    arguments = ["bwrap", "--die-with-parent", "--new-session", "--unshare-user", "--unshare-pid", "--unshare-ipc",
                  "--ro-bind", "/", "/", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", "/backups",
                  "--dir", str(common.RUNTIME),
                  "--bind", str(private), str(common.HOME)]

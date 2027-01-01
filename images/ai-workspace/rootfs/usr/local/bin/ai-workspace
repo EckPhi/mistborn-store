@@ -1,2 +1,3 @@
 #!/bin/sh
-exec python3 -I /usr/local/lib/ai-workspace/cli.py "$@"
+# Not the python3 of the PATH: that one can come from mise, and agents can replace it.
+exec /usr/bin/python3 -I /usr/local/lib/ai-workspace/cli.py "$@"

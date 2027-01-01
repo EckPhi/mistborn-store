@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import zlib
 from datetime import datetime
 
 import common
@@ -17,7 +18,9 @@ NAME = re.compile(r"ai-workspace-\d{8}-\d{6}\.tar\.gz\.age")
 # Re-creatable content, by folder name anywhere and by path in the home folder.
 SKIP_NAMES = {"node_modules", "__pycache__", ".venv"}
 SKIP_PATHS = {".cache", ".npm", ".cargo/registry", ".cargo/git", "go/pkg", ".local/share/mise", ".local/share/uv",
-              ".local/share/ai-workspace/agents", ".rustup"}
+              ".local/share/ai-workspace/agents", ".local/share/ai-workspace/bin", ".rustup"}
+# The last entry of every archive. Without it, the archive was cut off.
+END = "ai-workspace-backup-end"
 
 
 class Problem(Exception):
@@ -27,9 +30,14 @@ class Problem(Exception):
 def recipients():
     """age understands Ed25519 and RSA keys, but neither ECDSA nor security keys."""
     keys = [line for line in KEYS.read_text().splitlines() if line.startswith(("ssh-ed25519 ", "ssh-rsa "))] if KEYS.exists() else []
-    if not keys:
-        raise Problem("backups need an Ed25519 or RSA key in the SSH public keys setting")
-    return keys
+    # age is stricter than SSH, for one with short RSA keys, and a single key it refuses would end the backup.
+    usable = [key for key in keys if subprocess.run(["age", "-r", key], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0]
+    for key in keys:
+        if key not in usable:
+            print(f"backup: age cannot use the key {key[:24]}...{key[-8:]}, so it will not open this backup", file=sys.stderr, flush=True)
+    if not usable:
+        raise Problem("backups need an Ed25519 key, or an RSA key of 2048 bits or more, in the SSH public keys setting")
+    return usable
 
 
 def included(info):
@@ -50,6 +58,7 @@ def create(stream):
     try:
         with tarfile.open(fileobj=age.stdin, mode="w|gz", compresslevel=3) as tar:
             add(tar, str(common.HOME), "dev", skipped)
+            tar.addfile(tarfile.TarInfo(END))
         age.stdin.close()
     except BaseException:
         age.kill()
@@ -125,26 +134,41 @@ def inside_home(name):
 
 def restore(stream):
     """Unpacks a decrypted archive over the home folder. It runs as the agents' user, never as root."""
-    count, folders = 0, []
-    with tarfile.open(fileobj=stream, mode="r|gz") as tar:
-        for member in tar:
-            if member.name == common.HOME.name:
-                continue
-            path = inside_home(member.name)
-            if member.islnk():
-                inside_home(member.linkname)
-            mode = member.mode & 0o777
-            if member.isdir():
-                folders.append((path, mode))
-                mode |= 0o700
-            if path.is_symlink() or (path.exists() and not (path.is_dir() and member.isdir())):
-                path.unlink()  # Git, for one, keeps read-only files that cannot be written over.
-            # Links may point anywhere, as they did before.
-            tar.extract(member.replace(mode=mode, uid=None, gid=None, uname=None, gname=None, deep=False), common.HOME.parent, filter="fully_trusted")
-            count += 1
-    for path, mode in reversed(folders):
-        os.chmod(path, mode)
+    count, folders, complete = 0, [], False
+    try:
+        with tarfile.open(fileobj=stream, mode="r|gz") as tar:
+            for member in tar:
+                if member.name == END:
+                    complete = True
+                elif member.name != common.HOME.name:
+                    extract(tar, member, folders)
+                    count += 1
+    except (tarfile.TarError, EOFError, zlib.error, OSError) as error:
+        raise Problem(f"the restore stopped after {count} files and folders: {error}") from error
+    finally:
+        for path, mode in reversed(folders):
+            if path.is_dir() and not path.is_symlink():
+                os.chmod(path, mode)
+    if not complete:
+        raise Problem(f"the archive is cut off. {count} files and folders were restored, the rest is missing")
     return count
+
+
+def extract(tar, member, folders):
+    path = inside_home(member.name)
+    if member.islnk():
+        inside_home(member.linkname)
+    mode = member.mode & 0o777
+    if member.isdir():
+        folders.append((path, mode))
+        mode |= 0o700
+    if path.is_dir() and not path.is_symlink():
+        if not member.isdir():  # A folder took the place of this file. What is in it may be newer work.
+            path.rename(path.with_name(f"{path.name}.before-restore-{time.time_ns()}"))
+    elif path.is_symlink() or path.exists():
+        path.unlink()  # Git, for one, keeps read-only files that cannot be written over.
+    # Links may point anywhere, as they did before.
+    tar.extract(member.replace(mode=mode, uid=None, gid=None, uname=None, gname=None, deep=False), common.HOME.parent, filter="fully_trusted")
 
 
 def schedule():

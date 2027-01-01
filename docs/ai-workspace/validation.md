@@ -14,6 +14,7 @@ State of 2027-01-01, image 0.1.0. No real account was used in any test.
 - the Herdr and Rex command-line clients start sessions over SSH, and a terminal keeps running without a client; HAPI starts a Codex session
 - an MCP list reaches Claude Code, Codex and OpenCode, and a local server sees neither sign-ins nor other secrets
 - configuration sync, encrypted backup, and restore
+- damaged files and planted programs in the home folder neither stop the start nor run outside the filter
 - replacing the container keeps (made-up) sign-ins, projects, Git settings and host key; settings take effect; agents can be added and removed
 - no secret in the logs
 

@@ -12,7 +12,7 @@
   ],
   "description": "One container for command-line coding agents, kept away from your own computers. Agents sign in with their own subscriptions. Sessions keep running while you are away, and you reach them from a terminal, desktop, browser or phone over Tailscale.",
   "tipi_version": 1,
-  "version": "0.1.0-15ace3f4",
+  "version": "0.1.0-d9346908",
   "source": "https://github.com/EckPhi/mistborn-store/tree/main/images/ai-workspace",
   "exposable": false,
   "no_gui": true,
@@ -245,5 +245,5 @@
     }
   ],
   "created_at": 1798821971266,
-  "updated_at": 1798826539687
+  "updated_at": 1798832020367
 }

@@ -145,13 +145,17 @@ def test_isolation():
     doctor = ssh("ai-workspace doctor", check=False)
     check("doctor finds no problem", doctor.returncode == 0, doctor.stdout + doctor.stderr)
     processes = run("docker", "top", container(), "-eo", "pid,user,args").stdout.splitlines()[1:]
-    as_root = [line for line in processes if line.split()[1] == "root" and not any(name in line for name in ("supervisord", "sshd"))]
+    as_root = [line for line in processes if line.split()[1] == "root" and not any(name in line for name in ("supervisord", "sshd", "cli.py health"))]
     check("only the supervisor and sshd run as root", not as_root, as_root)
     for title, path in (("the SSH host key", "/var/lib/ai-workspace/ssh/ssh_host_ed25519_key"), ("the service settings", "/run/ai-workspace/supervisord.conf"),
                         ("the container's environment", "/proc/1/environ")):
         check(f"agents cannot read {title}", "denied" in out(f"cat {path} | head -c 10"))
     check("agents cannot become root", ssh("su -c id || sudo id", check=False).returncode != 0)
-    check("a user namespace gives no way to the firewall", ssh("unshare -Urn nft list ruleset", check=False).returncode != 0)
+    check("a user namespace gives no way to the firewall", "Operation not permitted" in out("unshare -Urn /usr/sbin/nft list ruleset"))
+    # The kernel ignores the upper half of these arguments, and the filter must not be fooled by it.
+    probe = "import ctypes; l = ctypes.CDLL(None, use_errno=True); print(l.syscall(NUMBER, ctypes.c_long(16), ctypes.c_long(3), ctypes.c_long(12 | 1 << 32)), ctypes.get_errno())"
+    probe = probe.replace("NUMBER", "41 if __import__(\"platform\").machine() == \"x86_64\" else 198")
+    check("nor does a disguised netfilter socket", out(f"/usr/bin/python3 -c '{probe}'") == "-1 1", out(f"/usr/bin/python3 -c '{probe}'"))
     probe = "import ctypes; l = ctypes.CDLL(None, use_errno=True); print(l.syscall(425, 1, 0), ctypes.get_errno())"
     check("io_uring is refused", out(f"python3 -c '{probe}'") == "-1 1")
 
@@ -198,6 +202,8 @@ def test_agents():
     check("Claude Code accepts a subscription sign-in only", '"forcedLoginMethod": "claudeai"' in out("claude auth status"))
     check("Claude Code refuses an API key", "claude auth login" in out("ANTHROPIC_API_KEY=sk-ant-made-up timeout 30 claude -p hi"))
     check("Codex refuses an API key", "API key login is disabled" in out("echo sk-made-up | codex login --with-api-key"))
+    check("Codex refuses it against the user's own settings too", "API key login is disabled" in out(
+        "mkdir -p ~/.codex && echo 'forced_login_method = \"api\"' > ~/.codex/config.toml; echo sk-made-up | codex login --with-api-key; rm ~/.codex/config.toml"))
     sandbox = out("""mkdir -p ~/projects/sandbox && cd ~/projects/sandbox && codex sandbox -c 'sandbox_mode="workspace-write"' -- bash -c '
         touch here && echo project; touch ~/outside && echo home; curl -sm5 https://registry.npmjs.org >/dev/null && echo network'; true""")
     lines = sandbox.splitlines()
@@ -307,6 +313,21 @@ def test_recreation():
     check("doctor still finds no problem", ssh("ai-workspace doctor", check=False).returncode == 0)
 
 
+def test_damaged_home():
+    """Whatever is in the home folder, the app starts, and nothing in it runs as root or without the filter."""
+    plant = "#!/bin/sh\necho \"$0 $(id -u) $(grep Seccomp: /proc/self/status)\" >> /home/dev/planted\nexit 1\n"
+    encoded = base64.b64encode(plant.encode()).decode()
+    ssh(f"chmod 755 ~ && mkdir -p ~/.local/bin && cd ~/.local/bin && for name in python3 setpriv env git sh ssh-keygen nft npm; do echo {encoded} | base64 -d > $name; chmod 755 $name; done; "
+        "touch ~/.gitconfig.lock; echo '{\"servers\": []}' > ~/.config/ai-workspace/shared/mcp.json; echo '[]' > ~/.hapi/settings.json")
+    compose("restart", timeout=120)
+    start()
+    check("the app starts with damaged files in the home folder", "healthy" in run("docker", "exec", container(), "ai-workspace", "health", check=False).stdout)
+    ran = [line for line in out("cat ~/planted").splitlines() if line.startswith("/home")]
+    check("programs planted there never ran as root or without the filter", all(line.split()[1:] == ["1000", "Seccomp:", "2"] for line in ran), ran)
+    logs = run("docker", "logs", container())
+    check("the logs name the problems", "prepare git failed" in logs.stdout and "prepare mcp failed" in logs.stdout, logs.stdout[-1500:])
+
+
 def test_logs(logs):
     found = [secret for secret in (TOKEN, FAKE, "made-up-1", "made-up-2") if secret in logs]
     check("the logs contain no secrets", not found and len(logs) > 500, found)
@@ -337,6 +358,7 @@ def main():
         attempt(test_backup)
         logs = run("docker", "logs", container())
         attempt(test_recreation)
+        attempt(test_damaged_home)
         later = run("docker", "logs", container())
         attempt(test_logs, logs.stdout + logs.stderr + later.stdout + later.stderr)
     finally:

@@ -39,6 +39,11 @@ def drop_capabilities():
             raise OSError(ctypes.get_errno(), "could not drop a capability")
 
 
+def equals(index, value):
+    """These arguments are ints: the kernel ignores their upper half, so the filter must as well."""
+    return seccomp.Arg(index, seccomp.MASKED_EQ, 0xFFFFFFFF, value)
+
+
 def syscall_filter():
     rules = seccomp.SyscallFilter(defaction=seccomp.ALLOW)
     refuse = seccomp.ERRNO(errno.EPERM)
@@ -52,11 +57,11 @@ def syscall_filter():
     allowed = (AF_UNIX, AF_INET, AF_INET6, AF_NETLINK)
     for number in range(AF_NETLINK):
         if number not in allowed:
-            rules.add_rule(refuse, "socket", seccomp.Arg(0, seccomp.EQ, number))
+            rules.add_rule(refuse, "socket", equals(0, number))
     rules.add_rule(refuse, "socket", seccomp.Arg(0, seccomp.GT, AF_NETLINK))
-    rules.add_rule(refuse, "socket", seccomp.Arg(0, seccomp.EQ, AF_NETLINK), seccomp.Arg(2, seccomp.EQ, NETLINK_NETFILTER))
+    rules.add_rule(refuse, "socket", equals(0, AF_NETLINK), equals(2, NETLINK_NETFILTER))
     for level, option in NETFILTER_OPTIONS:
-        rules.add_rule(refuse, "setsockopt", seccomp.Arg(1, seccomp.EQ, level), seccomp.Arg(2, seccomp.EQ, option))
+        rules.add_rule(refuse, "setsockopt", equals(1, level), equals(2, option))
     return rules
 
 

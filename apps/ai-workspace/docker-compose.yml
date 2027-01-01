@@ -2,7 +2,7 @@ x-runtipi:
   schema_version: 2
 services:
   ai-workspace:
-    image: ghcr.io/eckphi/ai-workspace:0.1.0-15ace3f4
+    image: ghcr.io/eckphi/ai-workspace:0.1.0-d9346908
     hostname: ai-workspace
     environment:
       TZ: ${TZ:-Europe/Vienna}
