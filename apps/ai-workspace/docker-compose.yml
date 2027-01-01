@@ -1,0 +1,74 @@
+x-runtipi:
+  schema_version: 2
+services:
+  ai-workspace:
+    image: ghcr.io/eckphi/ai-workspace:0.1.0-15ace3f4
+    hostname: ai-workspace
+    environment:
+      TZ: ${TZ:-Europe/Vienna}
+      AIW_SSH_KEYS: ${AIW_SSH_KEYS}
+      AIW_AGENTS: ${AIW_AGENTS:-claude,codex,opencode,vibe,pi,omp}
+      AIW_SSH: ${AIW_SSH:-true}
+      AIW_HERDR: ${AIW_HERDR:-true}
+      AIW_REX: ${AIW_REX:-true}
+      AIW_HAPI: ${AIW_HAPI:-true}
+      AIW_HAPI_TOKEN: ${AIW_HAPI_TOKEN}
+      AIW_HAPI_URL: ${AIW_HAPI_URL:-}
+      AIW_OUTBOUND: ${AIW_OUTBOUND:-internet}
+      AIW_ALLOW_PRIVATE: ${AIW_ALLOW_PRIVATE:-}
+      AIW_BLOCK: ${AIW_BLOCK:-}
+      AIW_API_BILLING: ${AIW_API_BILLING:-false}
+      AIW_UPDATES: ${AIW_UPDATES:-pinned}
+      AIW_SHELL: ${AIW_SHELL:-bash}
+      AIW_TOOLS: ${AIW_TOOLS:-}
+      AIW_GIT_NAME: ${AIW_GIT_NAME:-}
+      AIW_GIT_EMAIL: ${AIW_GIT_EMAIL:-}
+      AIW_BACKUP: ${AIW_BACKUP:-true}
+    ports:
+      # Loopback by default: Tailscale on the host forwards to these. Docker would otherwise open
+      # them on every address of the server, past firewalls such as ufw.
+      - ${AIW_BIND:-127.0.0.1}:${APP_PORT}:2222
+      - ${AIW_BIND:-127.0.0.1}:${AIW_HAPI_PORT:-8111}:3006
+    volumes:
+      # Named volumes, because Runtipi makes app data writable by everyone and sshd and the agents
+      # refuse that. Runtipi's backup gets the encrypted archives in app data instead.
+      - home:/home/dev
+      - projects:/home/dev/projects
+      - system:/var/lib/ai-workspace
+      - ${APP_DATA_DIR}/backups:/backups
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777,size=2g
+      - /run:rw,exec,nosuid,nodev,mode=755,size=64m
+    cap_drop: [ALL]
+    cap_add:
+      # For the entrypoint only, which gives both up before it starts a service.
+      - NET_ADMIN
+      - SETPCAP
+      # For sshd and the supervisor. Agents have no capabilities.
+      - AUDIT_WRITE
+      - CHOWN
+      - KILL
+      - SETGID
+      - SETUID
+      - SYS_CHROOT
+    security_opt:
+      - no-new-privileges:true
+      # The entrypoint installs its own system call filter. Docker's seccomp and AppArmor profiles
+      # forbid the sandboxes that Codex and Claude Code put around their commands.
+      - seccomp=unconfined
+      - apparmor=unconfined
+    mem_limit: ${AIW_MEMORY:-8g}
+    cpus: ${AIW_CPUS:-0}
+    pids_limit: 4096
+    stop_grace_period: 40s
+    x-runtipi:
+      is_main: true
+volumes:
+  # Fixed names, so the commands in the documentation work on every install.
+  home:
+    name: ai-workspace-home
+  projects:
+    name: ai-workspace-projects
+  system:
+    name: ai-workspace-system

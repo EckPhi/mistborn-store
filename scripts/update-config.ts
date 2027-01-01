@@ -21,9 +21,9 @@ const updateAppConfig = async (packageFile: string, newVersion: string) => {
       return;
     }
     if (packageFile.startsWith("images/")) {
-      // Renovate changed the base of an image that this repository builds.
+      // Renovate changed an image that this repository builds: its base, or a file deeper in its folder.
       const { updateApp } = await import("./erp-images");
-      updateApp(path.basename(path.dirname(packageFile)));
+      updateApp(packageFile.split("/")[1]);
       return;
     }
     const packageRoot = path.dirname(packageFile);

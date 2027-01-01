@@ -1,0 +1,1 @@
+[ -r /run/ai-workspace/environment.sh ] && . /run/ai-workspace/environment.sh

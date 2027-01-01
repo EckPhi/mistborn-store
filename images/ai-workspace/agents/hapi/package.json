@@ -1,0 +1,7 @@
+{
+  "name": "aiw-hapi",
+  "private": true,
+  "dependencies": {
+    "@twsxtd/hapi": "0.37.5"
+  }
+}

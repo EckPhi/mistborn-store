@@ -1,0 +1,94 @@
+{
+  "agents": {
+    "claude": {
+      "name": "Claude Code",
+      "license": "Proprietary (Anthropic Commercial/Consumer Terms)",
+      "bundled": false,
+      "npm": "@anthropic-ai/claude-code",
+      "exec": ["{dir}/node_modules/@anthropic-ai/claude-code-linux-{arch}/claude"],
+      "login": ["claude", "auth", "login", "--claudeai"],
+      "logout": ["claude", "auth", "logout"],
+      "status": "claude",
+      "hapi": true
+    },
+    "codex": {
+      "name": "OpenAI Codex CLI",
+      "license": "Apache-2.0",
+      "bundled": true,
+      "npm": "@openai/codex",
+      "exec": ["{dir}/node_modules/@openai/codex/bin/codex.js"],
+      "login": ["codex", "login", "--device-auth"],
+      "logout": ["codex", "logout"],
+      "status": "codex",
+      "hapi": true
+    },
+    "opencode": {
+      "name": "OpenCode",
+      "license": "MIT",
+      "bundled": true,
+      "npm": "opencode-ai",
+      "exec": ["{dir}/node_modules/opencode-linux-{arch}/bin/opencode"],
+      "login": ["opencode", "auth", "login"],
+      "logout": ["opencode", "auth", "logout"],
+      "credentials": "~/.local/share/opencode/auth.json",
+      "hapi": true
+    },
+    "vibe": {
+      "name": "Mistral Vibe",
+      "license": "Apache-2.0",
+      "bundled": true,
+      "pypi": "mistral-vibe",
+      "exec": ["{dir}/venv/bin/vibe"],
+      "login": ["vibe", "--setup"],
+      "logout": ["vibe", "logout"],
+      "credentials": "~/.vibe/.env",
+      "hapi": false
+    },
+    "pi": {
+      "name": "Pi",
+      "license": "MIT",
+      "bundled": true,
+      "npm": "@earendil-works/pi-coding-agent",
+      "exec": ["{dir}/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js"],
+      "login": ["pi"],
+      "credentials": "~/.pi/agent/auth.json",
+      "hapi": true
+    },
+    "omp": {
+      "name": "Oh My Pi",
+      "license": "MIT",
+      "bundled": true,
+      "npm": "@oh-my-pi/pi-coding-agent",
+      "exec": ["{dir}/node_modules/@oven/bun-linux-{bunarch}/bin/bun", "{dir}/node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js"],
+      "login": ["omp"],
+      "hapi": false
+    },
+    "gemini": {
+      "name": "Gemini CLI",
+      "license": "Apache-2.0",
+      "bundled": true,
+      "npm": "@google/gemini-cli",
+      "exec": ["{dir}/node_modules/@google/gemini-cli/bundle/gemini.js"],
+      "login": ["gemini"],
+      "note": "Needs a paid API key or a Code Assist licence: Google ended personal subscriptions in this CLI on 2026-06-18.",
+      "hapi": false
+    },
+    "hapi": {
+      "name": "HAPI",
+      "license": "AGPL-3.0-only",
+      "bundled": true,
+      "service": true,
+      "npm": "@twsxtd/hapi",
+      "exec": ["{dir}/node_modules/@twsxtd/hapi-linux-{arch}/bin/hapi"]
+    }
+  },
+  "rex": {
+    "license": "Proprietary, free of charge (Superlogical)",
+    "version": "1.0.1",
+    "url": "https://blob.superlogical.com/download/rex/stable/fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0/rex-linux-{debarch}.tar.gz",
+    "sha256": {
+      "amd64": "5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac",
+      "arm64": "8668f9a895c444e18c6df83094e290cdb920c5ae7cbc92eb4d3e12fc10d05cea"
+    }
+  }
+}

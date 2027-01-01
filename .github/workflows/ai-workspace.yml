@@ -1,0 +1,170 @@
+name: AI Workspace image
+
+# Builds images/ai-workspace on both architectures, runs it with the app's Compose file, scans it,
+# and publishes it. The tag comes from the content of the folder, so a pull request publishes the
+# image before it is merged and nothing that is published ever changes. Nothing here reaches a
+# server: an installed app changes only when someone updates it in Runtipi.
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - images/ai-workspace/**
+      - apps/ai-workspace/**
+      - scripts/erp-images.ts
+      - tests/ai-workspace/**
+      - .github/workflows/ai-workspace.yml
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-workspace-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  ref:
+    # A fork cannot publish images.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+      published: ${{ steps.ref.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Look for the image
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref=$(bun scripts/erp-images.ts ref ai-workspace)
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker manifest inspect "$ref" > /dev/null 2>&1 && published=true || published=false
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: ref
+    if: needs.ref.outputs.published == 'false'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        run: docker buildx build --load -t aiw:test images/ai-workspace
+
+      - name: Prepare the host as the guide says
+        # docs/ai-workspace/install.md, "Ubuntu 24.04 and later".
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq age apparmor-profiles
+          sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+      - name: Unit tests
+        run: docker run --rm -v "$PWD/tests/ai-workspace:/tests:ro" --entrypoint python3 aiw:test -B /tests/test_units.py
+      - name: Run the app
+        run: python3 tests/ai-workspace/container_test.py aiw:test
+
+      - name: Scan for vulnerabilities and secrets
+        # Findings in upstream agents are reported, not fatal: they can only be fixed upstream.
+        # A leaked secret is fatal.
+        run: |
+          trivy() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" image --quiet --timeout 20m "$@" aiw:test; }
+          trivy --scanners secret --skip-dirs /usr/local/rustup --skip-dirs /usr/local/go --exit-code 1
+          {
+            echo "## Fixable high and critical findings (${{ matrix.arch }})"
+            echo '```'
+            trivy --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --format table --table-mode summary
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish this architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ needs.ref.outputs.ref }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # The same build cache, this time with a bill of materials and the build record attached.
+          docker buildx build --push --sbom=true --provenance=mode=max -t "$REF-${{ matrix.arch }}" images/ai-workspace
+
+  publish:
+    needs: [ref, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ needs.ref.outputs.ref }}
+    steps:
+      - name: Join the architectures
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$REF" "$REF-amd64" "$REF-arm64"
+      - name: Check that Runtipi can pull it
+        run: |
+          if ! DOCKER_CONFIG="$RUNNER_TEMP/anonymous" docker manifest inspect "$REF" > /dev/null; then
+            echo "::error::$REF cannot be pulled without a login. Make the package public in its settings on GitHub."
+            exit 1
+          fi
+
+  release:
+    needs: [ref, publish]
+    # Also when the pull request published the image already.
+    if: always() && github.event_name == 'push' && needs.ref.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.publish.result)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ needs.ref.outputs.ref }}
+        run: |
+          tag="ai-workspace-${REF##*:}"
+          gh release view "$tag" > /dev/null 2>&1 && exit 0
+          python3 scripts/ai-workspace-versions.py "$REF" > notes.md
+          previous=$(gh release list --limit 100 --json tagName --jq '[.[].tagName | select(startswith("ai-workspace-"))][0] // empty')
+          gh release create "$tag" --title "AI Workspace ${REF##*:}" --latest=false --notes-file notes.md \
+            --generate-notes ${previous:+--notes-start-tag "$previous"}
+
+  # A published image gets old while nothing changes here.
+  rescan:
+    needs: ref
+    if: github.event_name == 'schedule' && needs.ref.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan the published image
+        run: |
+          {
+            echo '## Fixable high and critical findings'
+            echo '```'
+            docker run --rm "$TRIVY" image --quiet --timeout 20m --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --table-mode summary "${{ needs.ref.outputs.ref }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

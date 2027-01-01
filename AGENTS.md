@@ -269,6 +269,8 @@ The `erpnext` and `odoo-community` apps run images that this repository builds f
 - Odoo's `start.py` upgrades installed addons of the image whose version is newer than in the database. An addon change without a new version in its manifest does not reach existing databases.
 - Third-party addons in the images need a license that allows redistribution. Keep their license files in the image.
 
+The `ai-workspace` app uses the same script and tag scheme for `images/ai-workspace`, with its own workflow, tests and rules. Read `images/ai-workspace/AGENTS.md` before changing it.
+
 `billcraft` follows BillCraft's releases and `billcraft-dev` its newest test build from `main`. The `Update BillCraft` workflow changes both and pushes to `main`; Renovate skips the image. BillCraft's CI starts the workflow with the secret `MISTBORN_STORE_TOKEN` in EckPhi/billcraft, a fine-grained token for this repository with read and write access to Actions. Without it, the hourly schedule finds the builds. When you change one app's Compose file or `form_fields`, check whether the other needs the same change.
 
 The Rex app downloads a pinned Rex release, and Renovate does not update the app. To update it, read `https://blob.superlogical.com/api/releases/rex/stable`, then change `REX_COMMIT` and both SHA-256 values in `apps/rex/docker-compose.yml` together with `version` in `config.json`. Refresh the Codex, Claude Code and Node pins at the same time.

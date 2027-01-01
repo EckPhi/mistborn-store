@@ -60,6 +60,6 @@ describe("ERP images", () => {
     const found = imageApps.flatMap((app) =>
       [...fs.readFileSync(`images/${app}/Dockerfile`, "utf8").matchAll(pattern)].map((match) => match.groups?.depName),
     );
-    expect(found).toEqual(["frappe/erpnext", "busybox", "odoo"]);
+    expect(found).toEqual(["frappe/erpnext", "busybox", "odoo", "golang", "rust", "node"]);
   });
 });

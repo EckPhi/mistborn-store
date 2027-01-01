@@ -1,4 +1,4 @@
-// Keeps the ERPNext and Odoo Community apps on the images built from images/<app>.
+// Keeps the apps whose images this repository builds on the image of images/<app>.
 //
 //   bun scripts/erp-images.ts ref <app>                 prints the image that belongs to images/<app>
 //   bun scripts/erp-images.ts update <app>              points the app at that image
@@ -8,18 +8,23 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-export const imageApps = ["erpnext", "odoo-community"];
+export const imageApps = ["erpnext", "odoo-community", "ai-workspace"];
 
 /** The image is named after its content, so a tag never changes its meaning. */
 export function imageRef(app: string, root = ".") {
   const folder = path.join(root, "images", app);
   const hash = createHash("sha256");
-  for (const file of fs.readdirSync(folder).sort()) {
+  const files = (fs.readdirSync(folder, { recursive: true }) as string[]).filter(
+    (file) => !/\.md$|(^|\/)__pycache__(\/|$)/.test(file) && fs.statSync(path.join(folder, file)).isFile(),
+  );
+  for (const file of files.sort()) {
     const content = fs.readFileSync(path.join(folder, file));
     hash.update(`${file}\0${content.length}\0`).update(content);
   }
+  // An image with a version of its own has a VERSION file. The others go by their base image.
+  const own = path.join(folder, "VERSION");
   const bases = [...fs.readFileSync(path.join(folder, "Dockerfile"), "utf8").matchAll(/^FROM (?:--\S+ )*[^\s:]+:(\S+)/gm)];
-  const version = bases.at(-1)?.[1];
+  const version = fs.existsSync(own) ? fs.readFileSync(own, "utf8").trim() : bases.at(-1)?.[1];
   if (!version) throw new Error(`No pinned base image in images/${app}/Dockerfile`);
   return `ghcr.io/eckphi/${app}:${version}-${hash.digest("hex").slice(0, 8)}`;
 }

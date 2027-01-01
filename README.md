@@ -47,6 +47,7 @@ pending; the experimental Coder provisioning bridge is separate from the core.
 | | Name | Description |
 |---|---|---|
 | <img src="apps/agentgateway/metadata/logo.jpg" width="32"> | [agentgateway](https://github.com/agentgateway/agentgateway) | MCP gateway that aggregates many MCP servers behind one endpoint |
+| <img src="apps/ai-workspace/metadata/logo.jpg" width="32"> | [AI Workspace](https://github.com/EckPhi/mistborn-store/tree/main/images/ai-workspace) | Coding agents in one isolated container, reached over SSH, Herdr, Rex and HAPI |
 | <img src="apps/akaunting/metadata/logo.jpg" width="32"> | [Akaunting](https://github.com/akaunting/docker) | Free and open-source accounting software for small businesses |
 | <img src="apps/appdaemon/metadata/logo.jpg" width="32"> | [AppDaemon](https://github.com/AppDaemon/appdaemon) | Python apps and HADashboard for Home Assistant |
 | <img src="apps/arcane/metadata/logo.jpg" width="32"> | [Arcane](https://github.com/getarcaneapp/arcane) | Modern Docker container and Compose project management |

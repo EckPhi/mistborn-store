@@ -1,0 +1,8 @@
+{
+  "name": "aiw-tools",
+  "private": true,
+  "optionalDependencies": {
+    "@jdxcode/mise-linux-arm64": "2026.12.23",
+    "@jdxcode/mise-linux-x64": "2026.12.23"
+  }
+}
