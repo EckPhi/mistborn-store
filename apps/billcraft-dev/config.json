@@ -10,8 +10,8 @@
     "automation"
   ],
   "description": "Test builds of BillCraft, one for every change merged to its main branch. Runs next to the BillCraft app with its own data. Use it to try changes before the next release, not for real invoices.",
-  "tipi_version": 57,
-  "version": "2.17.0-dev.643",
+  "tipi_version": 58,
+  "version": "2.17.0-dev.644",
   "source": "https://github.com/EckPhi/billcraft",
   "website": "https://eckphi.github.io/billcraft/",
   "exposable": true,
@@ -19,7 +19,7 @@
     "amd64"
   ],
   "created_at": 1798687137744,
-  "updated_at": 1798842397792,
+  "updated_at": 1798842526491,
   "dynamic_config": true,
   "form_fields": [
     {
