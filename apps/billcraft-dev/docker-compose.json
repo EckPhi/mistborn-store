@@ -49,6 +49,10 @@
           "value": "/data/password.txt"
         },
         {
+          "key": "BC_PASSWORD_RESCUE",
+          "value": "${BILLCRAFT_PASSWORD_RESCUE}"
+        },
+        {
           "key": "BILLCRAFT_SECRET_KEY",
           "value": "${BILLCRAFT_SECRET_KEY}"
         },
