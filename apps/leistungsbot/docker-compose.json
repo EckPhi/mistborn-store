@@ -4,7 +4,7 @@
   "services": [
     {
       "name": "leistungsbot",
-      "image": "eckphi/leistungsbot:1.4.3",
+      "image": "eckphi/leistungsbot:1.5.0",
       "environment": [
         {
           "key": "TZ",
