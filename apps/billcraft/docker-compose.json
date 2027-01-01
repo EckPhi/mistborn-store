@@ -30,7 +30,7 @@
     },
     {
       "name": "billcraft",
-      "image": "eckphi/billcraft:2.14.0",
+      "image": "eckphi/billcraft:2.15.0",
       "isMain": true,
       "internalPort": 8080,
       "shmSize": "512mb",
