@@ -7,7 +7,7 @@ ADD https://github.com/OCA/bank-statement-import.git#c8278a1859f873dd7417ca0ed1b
 ADD https://github.com/OCA/account-reconcile.git#d8b8e4724de8396bede6b0a7f14235fdf04649a5 /src/account-reconcile
 ADD https://github.com/molnkontakt/odoo-l10n-se.git#412788ba465729bb0698e35713adec9448bc4bb2 /src/odoo-l10n-se
 ADD https://github.com/odoomates/odooapps.git#dfe5f94900408e2bd0e9f2865c182fe33d3c032b /src/odooapps
-ARG BILLCRAFT_COMMIT=ac050df76800baab233444eb51097209ffc1e60c
+ARG BILLCRAFT_COMMIT=57dd0aad93b616fdde06c56c37671754b9b69c0b
 ADD https://github.com/EckPhi/billcraft-plugins.git#${BILLCRAFT_COMMIT}:server/odoo-community/billcraft_connector /addons/billcraft_connector
 # The Enable Banking module is written for Odoo 19. Drop the patch once upstream supports Odoo 20.
 COPY enable-banking-odoo-20.patch /src/

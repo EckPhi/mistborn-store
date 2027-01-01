@@ -28,7 +28,7 @@ services:
   # Built from images/odoo-community. Before Odoo starts, the image upgrades the installed
   # store addons that changed.
   odoo:
-    image: ghcr.io/eckphi/odoo-community:20.0-20261223-acd17ba2
+    image: ghcr.io/eckphi/odoo-community:20.0-20261223-2e72d2b7
     environment:
       ODOO_COMMUNITY_MASTER_PASSWORD: ${ODOO_COMMUNITY_MASTER_PASSWORD}
       ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE: ${ODOO_COMMUNITY_MASTER_PASSWORD_OVERRIDE:-}

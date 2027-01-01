@@ -27,7 +27,9 @@ start() {
   echo "== $app with $1"
   sed -E "s#^( +image: )ghcr\.io/eckphi/$app:.*#\1$1#" "$folder/docker-compose.yml" > "$work/docker-compose.yml"
   grep -qF "image: $1" "$work/docker-compose.yml" || fail "the app does not use the image"
-  compose up -d --quiet-pull --remove-orphans
+  # Recreate once, also when both images are the same. A second time could interrupt the upgrade,
+  # or hide its log if it was quick.
+  compose up -d --quiet-pull --remove-orphans --force-recreate
 }
 # wait_for SECONDS SERVICE URL
 wait_for() {
@@ -50,9 +52,8 @@ test_odoo_community() {
   # Upgrade at least one addon, also when both images contain the same version.
   sql "UPDATE ir_module_module SET latest_version = '20.0.0.0.1' WHERE name = 'billcraft_connector'"
   start "$new"
-  compose up -d --force-recreate odoo
   wait_for 300 odoo localhost:8069/web/health
-  compose logs odoo | grep -F "[store]"
+  compose logs odoo | grep -F "[store] Upgraded billcraft_connector" || fail "the addon was not upgraded at start"
   compose logs odoo | grep -q "UPGRADE FAILED" && fail "an addon was not upgraded"
   [ "$(sql "SELECT count(*) FROM res_partner WHERE name = 'Kept vendor'")" = 1 ] || fail "the vendor is gone"
   [ "$(sql "SELECT count(*) FROM ir_module_module WHERE state LIKE 'to %'")" = 0 ] || fail "an addon is half upgraded"
@@ -78,7 +79,6 @@ test_erpnext() {
   # Migrate, also when both images contain the same versions.
   compose exec -T erpnext-setup rm sites/.runtipi-ready
   start "$new"
-  compose up -d --force-recreate
   # The marker is gone, so nothing answers before the migration is done.
   wait_for 600 erpnext localhost:8080/login
   compose logs erpnext-setup | grep -F "Migrating the ERPNext site" || fail "the site was not migrated"
