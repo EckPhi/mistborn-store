@@ -1,11 +1,11 @@
 {
-  "version": "v2.40.4-platform.284",
-  "commit": "a7e4ce40affc2bfde8f90c25e2a3effc370c4136",
-  "image": "ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.284@sha256:1986c8c325c6e2bef5b9e70160eb2431919945cb8d7845f9fb9bb4235e208b69",
+  "version": "v2.40.4-platform.286",
+  "commit": "53a76246f5875f681b7123b625ad79f1245bbb8b",
+  "image": "ghcr.io/eckphi/coder-platform/workspace:v2.40.4-platform.286@sha256:77343d0b1fd03c76e958dd71847d4e5a62e6a9ea750ba2379d83ac54f88aa3d7",
   "layout": "embedded-bootstrap",
   "checks": {
     "ci": true,
     "disposable_pilot": true
   },
-  "store_revision": 118
+  "store_revision": 119
 }
